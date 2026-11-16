@@ -21,23 +21,23 @@ class RadiusGuard(unittest.TestCase):
 cmSingleton_t cm;
 stat_t nr_position_valid(const float p[]){return STAT_OK;}
 #define copy_vector(a,b) memcpy(a,b,sizeof(float)*AXES)
-#define _to_millimeters(x) (x)
 float cm_get_active_coord_offset(uint8_t axis){return 0;}
 '''
-        code+=function(src,r'static float _calc_ABC\(')
+        code+=function(src,r'float cm_target_axis\(')
         code+=function(src,r'(?:void|stat_t) cm_set_model_target\(')
         ret='return cm_set_model_target(t,f);' if 'stat_t cm_set_model_target(' in src else 'cm_set_model_target(t,f);return STAT_OK;'
         code+='\nstatic stat_t convert(float*t,bool*f){'+ret+'}\n'
         code+=r'''
 int main(void){
  float t[AXES]={5,0,0,1,0,0};bool f[AXES]={true,false,false,true,false,false};
+ cm.gm.units_mode=MILLIMETERS;
  cm.a[0].axis_mode=AXIS_STANDARD;cm.a[3].axis_mode=AXIS_RADIUS;
  cm.gm.distance_mode=INCREMENTAL_MODE;cm.gmx.position[0]=2;cm.gmx.position[3]=3;
  float bad[]={0,-1,NAN,INFINITY};
  for(int n=0;n<4;n++){
   cm.a[3].radius=bad[n];assert(convert(t,f)!=STAT_OK);
   assert(cm.gm.target[0]==2 && cm.gm.target[3]==3);
-  assert(!isfinite(_calc_ABC(3,t))); /* invalid values never reach a divide */
+  assert(!isfinite(cm_target_axis(3,t[3],cm.gm.units_mode,cm.gm.distance_mode,0,0))); /* invalid values never reach a divide */
  }
  cm.a[3].radius=10;assert(convert(t,f)==STAT_OK);
  assert(cm.gm.target[0]==7 && fabs(cm.gm.target[3]-(3+180/M_PI/10))<.0001);

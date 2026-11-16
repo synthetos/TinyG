@@ -164,7 +164,6 @@ static int n112(void) {
         if built.returncode:
             raise AssertionError(built.stderr)
 
-    @unittest.expectedFailure
     def test_range_and_rejection_atomicity(self):
         run = subprocess.run([str(self.exe), "--n112"], capture_output=True, text=True, timeout=25)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

@@ -664,6 +664,8 @@ stat_t cm_short_move_callback(void);			// ...or once nothing follows it
 bool cm_persistence_busy(void);                  // no EEPROM write now: a cycle, motion or a dwell runs (N68)
 #define MAX_GEOMETRY_COORDINATE 1.0e18f // six squared differences of two endpoints stay finite
 stat_t cm_set_coord_value(nvObj_t *nv);
+float cm_target_axis(uint8_t axis, float value, uint8_t units, uint8_t distance,
+                     float offset, float tool);
 stat_t cm_set_model_target(const float target[], const bool flags[]);
 stat_t cm_test_soft_limits(float target[]);
 

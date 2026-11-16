@@ -47,11 +47,11 @@ class ResolvedTargets(unittest.TestCase):
 cmSingleton_t cm;
 stat_t nr_position_valid(const float p[]){return STAT_OK;}
 #define copy_vector(a,b) memcpy(a,b,sizeof(float)*AXES)
-#define _to_millimeters(x) (x)
+#define MM_PER_INCH 25.4f
 static float offset;
 float cm_get_active_coord_offset(uint8_t axis){return axis==0 ? offset : 0;}
 '''
-  code+=function(source,r'static float _calc_ABC\(')
+  code+=function(source,r'float cm_target_axis\(')
   code+='\n'+''.join(function((FW/'util.h').read_text(),r'static inline '+sig+r'\(') for sig in ['uint32_t fp_bits','bool fp_bounded','bool fp_bounded_at'])
   code+=function(source,r'(?:void|stat_t) cm_set_model_target\(')
   body='return cm_set_model_target(t,f);' if 'stat_t cm_set_model_target(' in source else 'cm_set_model_target(t,f);return STAT_OK;'
@@ -59,7 +59,7 @@ float cm_get_active_coord_offset(uint8_t axis){return axis==0 ? offset : 0;}
   code+=r'''
 int main(void){
  float t[AXES]={1e30f};bool f[AXES]={true};cm.a[0].axis_mode=AXIS_STANDARD;
- cm.gmx.position[0]=2;cm.gm.distance_mode=INCREMENTAL_MODE;
+ cm.gm.units_mode=MILLIMETERS;cm.gmx.position[0]=2;cm.gm.distance_mode=INCREMENTAL_MODE;
  assert(convert(t,f)==STAT_INPUT_VALUE_RANGE_ERROR&&cm.gm.target[0]==2);
  t[0]=5;assert(convert(t,f)==STAT_OK&&cm.gm.target[0]==7);
  cm.gm.distance_mode=ABSOLUTE_MODE;offset=1e30f;

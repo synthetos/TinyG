@@ -585,64 +585,46 @@ stat_t cm_deferred_write_callback()
  *	Axes that need processing are signaled in flag[]
  */
 
-// ESTEE: _calc_ABC is a fix to workaround a gcc compiler bug wherein it runs out of spill
-//        registers we moved this block into its own function so that we get a fresh stack push
-// ALDEN: This shows up in avr-gcc 4.7.0 and avr-libc 1.8.0
-
-static float _calc_ABC(const uint8_t axis, const float target[])
+/* Resolve one coordinate without changing the model. The prospective block
+ * check and execution must use exactly the same conversions and add order. */
+#ifdef __AVR__
+__attribute__((noinline, optimize("Os")))
+#endif
+float cm_target_axis(uint8_t axis, float value, uint8_t units, uint8_t distance,
+                     float offset, float tool)
 {
-	if ((cm.a[axis].axis_mode == AXIS_STANDARD) || (cm.a[axis].axis_mode == AXIS_INHIBITED)) {
-		return(target[axis]);	// no mm conversion - it's in degrees
-	}
-    if (!(cm.a[axis].radius > 0) || !isfinite(cm.a[axis].radius)) { return NAN; }
-	return(_to_millimeters(target[axis]) * 360 / (2 * M_PI * cm.a[axis].radius));
+    uint8_t mode = cm.a[axis].axis_mode;
+    if (mode == AXIS_DISABLED) return cm.gmx.position[axis];
+    if (axis < AXIS_A) {
+        if (mode != AXIS_STANDARD && mode != AXIS_INHIBITED) return cm.gmx.position[axis];
+        if (units == INCHES) value *= MM_PER_INCH;
+        if (distance == ABSOLUTE_MODE) return (offset + value) + tool;
+    } else {
+        if (mode != AXIS_STANDARD && mode != AXIS_INHIBITED) {
+            if (!(cm.a[axis].radius > 0) || !isfinite(cm.a[axis].radius)) return NAN;
+            if (units == INCHES) value *= MM_PER_INCH;
+            value = value * 360 / (2 * M_PI * cm.a[axis].radius);
+        }
+        if (distance == ABSOLUTE_MODE) return value + offset;
+    }
+    return cm.gmx.position[axis] + value;
 }
 
 stat_t cm_set_model_target(const float target[], const bool flags[])
 {
-    copy_vector(cm.gm.target, cm.gmx.position); // start from the last accepted endpoint
-	uint8_t axis;
-	float tmp = 0;
-
-	// process XYZABC for lower modes
-	for (axis=AXIS_X; axis<=AXIS_Z; axis++) {
-		if (!flags[axis] || cm.a[axis].axis_mode == AXIS_DISABLED) {
-			continue;		// skip axis if not flagged for update or its disabled
-		} else if ((cm.a[axis].axis_mode == AXIS_STANDARD) || (cm.a[axis].axis_mode == AXIS_INHIBITED)) {
-			if (cm.gm.distance_mode == ABSOLUTE_MODE) {
-				cm.gm.target[axis] = cm_get_active_coord_offset(axis) + _to_millimeters(target[axis]);
-				if (cm.gm.absolute_override == ABSOLUTE_OVERRIDE_OFF) {
-					cm.gm.target[axis] += cm.gmx.tool_offset[axis];	// work coordinates only: not G53
-				}
-			} else {
-				cm.gm.target[axis] += _to_millimeters(target[axis]);	// a distance: the offset is already in the position
-			}
-		}
-        if (!fp_bounded_at(&cm.gm.target[axis], MAX_GEOMETRY_COORDINATE)) { goto invalid_target; }
-	}
-	// FYI: The ABC loop below relies on the XYZ loop having been run first
-	for (axis=AXIS_A; axis<=AXIS_C; axis++) {
-		if (!flags[axis] || cm.a[axis].axis_mode == AXIS_DISABLED) {
-			continue;		// skip axis if not flagged for update or its disabled
-		} else {
-			tmp = _calc_ABC(axis, target);
-            if (!isfinite(tmp)) {
-                copy_vector(cm.gm.target, cm.gmx.position);
-                return (STAT_INPUT_VALUE_RANGE_ERROR);
-            }
-		}
-		if (cm.gm.distance_mode == ABSOLUTE_MODE) {
-			cm.gm.target[axis] = tmp + cm_get_active_coord_offset(axis); // sacidu93's fix to Issue #22
-		} else {
-			cm.gm.target[axis] += tmp;
-		}
-        if (!fp_bounded_at(&cm.gm.target[axis], MAX_GEOMETRY_COORDINATE)) { goto invalid_target; }
-	}
+    copy_vector(cm.gm.target, cm.gmx.position);
+    for (uint8_t axis=0; axis<AXES; axis++) {
+        if (!flags[axis]) continue;
+        cm.gm.target[axis] = cm_target_axis(axis, target[axis], cm.gm.units_mode,
+            cm.gm.distance_mode, cm_get_active_coord_offset(axis),
+            cm.gm.absolute_override == ABSOLUTE_OVERRIDE_OFF ? cm.gmx.tool_offset[axis] : 0);
+        if (!fp_bounded_at(&cm.gm.target[axis], MAX_GEOMETRY_COORDINATE)) goto invalid_target;
+    }
     if (nr_position_valid(cm.gm.target) != STAT_OK) goto invalid_target;
-    return (STAT_OK);
+    return STAT_OK;
 invalid_target:
     copy_vector(cm.gm.target, cm.gmx.position);
-    return (STAT_INPUT_VALUE_RANGE_ERROR);
+    return STAT_INPUT_VALUE_RANGE_ERROR;
 }
 
 /*

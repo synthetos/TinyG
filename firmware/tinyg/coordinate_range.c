@@ -9,6 +9,7 @@
 #include "switch.h"
 #include "util.h"
 #include "coordinate_range.h"
+#include "plan_arc.h"
 
 bool nr_axis_valid(uint8_t axis, float position)
 {
@@ -75,16 +76,6 @@ static float _nr_units(float value, uint8_t axis, uint8_t units)
 
 /* Same angular convention as plan_arc: axis 0 = sin(theta), axis 1 = cos(theta).
  * Only cardinal points in the commanded sweep are tested, not the whole circle. */
-static bool _nr_sweeps(float theta, float travel, float angle)
-{
-    if (fabs(travel) >= 2*M_PI) return true;
-    float low = travel >= 0 ? theta : theta+travel;
-    float d = angle-low;
-    while (d < 0) d += 2*M_PI;
-    while (d >= 2*M_PI) d -= 2*M_PI;
-    return d <= fabs(travel);
-}
-
 static __attribute__((noinline)) stat_t _nr_arc(const float target[], const float work[], uint8_t units)
 {
     uint8_t plane = cm.gf.select_plane ? cm.gn.select_plane : cm.gm.select_plane;
@@ -95,13 +86,8 @@ static __attribute__((noinline)) stat_t _nr_arc(const float target[], const floa
     bool cw = cm.gn.motion_mode == MOTION_MODE_CW_ARC;
     if (cm.gf.arc_radius) {
         radius = _nr_units(cm.gn.arc_radius, AXIS_X, units);
-        float disc = 4*radius*radius - x*x-y*y;
-        float chord = hypotf(x,y);
-        if (!(chord > 0)) return STAT_OK; // existing arc semantic error, not a range failure
-        float h = disc > 0 ? -sqrt(disc)/chord : 0;
-        if (!cw) h = -h;
-        if (radius < 0) h = -h;
-        ox = (x-y*h)/2; oy = (y+x*h)/2;
+        if (!(hypotf(x,y) > 0)) return STAT_OK; // existing semantic error
+        cm_arc_radius_offsets(x, y, radius, cw, &ox, &oy);
         radius = fabs(radius);
     } else {
         ox = _nr_units(cm.gn.arc_offset[a], a, units);
@@ -128,8 +114,8 @@ static __attribute__((noinline)) stat_t _nr_arc(const float target[], const floa
     for (uint8_t i=0; i<2; i++) {
         uint8_t axis = i ? b : a;
         float angle = i ? 0 : M_PI/2;
-        if ((_nr_sweeps(theta,travel,angle) && !nr_axis_valid(axis,center[i]+radius)) ||
-            (_nr_sweeps(theta,travel,angle+M_PI) && !nr_axis_valid(axis,center[i]-radius)))
+        if ((cm_arc_sweeps(theta,travel,angle) && !nr_axis_valid(axis,center[i]+radius)) ||
+            (cm_arc_sweeps(theta,travel,angle+M_PI) && !nr_axis_valid(axis,center[i]-radius)))
             return STAT_INPUT_VALUE_RANGE_ERROR;
     }
     return STAT_OK;
@@ -183,13 +169,10 @@ stat_t nr_block_valid(void)
         if (!cm.gf.target[a]) continue;
         any_axis = true;
         if (action == NEXT_ACTION_SET_ABSOLUTE_ORIGIN) target[a] = word;
-        else if (motion && cm.a[a].axis_mode != AXIS_DISABLED) {
-            if (a >= AXIS_A && cm.a[a].axis_mode == AXIS_RADIUS) {
-                word = cm.gn.target[a] * (units == INCHES ? MM_PER_INCH : 1);
-                word = word * 360 / (2*M_PI*cm.a[a].radius);
-            }
-            bool absolute = distance == ABSOLUTE_MODE;
-            target[a] = absolute ? word + (cm.gn.absolute_override ? 0 : offset+origin+(a < AXIS_A ? tool : 0)) : target[a]+word;
+        else if (motion) {
+            target[a] = cm_target_axis(a, cm.gn.target[a], units, distance,
+                cm.gn.absolute_override ? 0 : offset+origin,
+                cm.gn.absolute_override ? 0 : tool);
         }
     }
     if (action == NEXT_ACTION_SEARCH_HOME || action == NEXT_ACTION_HOMING_NO_SET)

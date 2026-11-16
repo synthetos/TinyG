@@ -81,6 +81,11 @@ extern arc_t arc;
 
 /* arc function prototypes */	// NOTE: See canonical_machine.h for cm_arc_feed() prototype
 
+/* Pure geometry shared by motion planning and prospective numeric-range checks. */
+bool cm_arc_sweeps(float theta, float angular_travel, float angle);
+void cm_arc_radius_offsets(float x, float y, float radius, bool clockwise,
+                           float *offset_0, float *offset_1);
+
 void cm_arc_init(void);
 stat_t cm_arc_callback(void);
 void cm_abort_arc(void);

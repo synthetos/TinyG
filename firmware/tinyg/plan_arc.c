@@ -468,15 +468,15 @@ static stat_t _compute_arc(const bool radius_f)
  *                                   C  <-- Current position
  *
  *
- *	Assumes arc singleton has been pre-loaded with target and position.
+ *  Pure geometry; the wrapper supplies the arc singleton target-position delta.
  *  Parts of this routine were informed by the grbl project.
  */
-static void _compute_arc_offsets_from_radius()
+#ifdef __AVR__
+__attribute__((noinline, optimize("Os")))
+#endif
+void cm_arc_radius_offsets(float x, float y, float radius, bool clockwise,
+                           float *offset_0, float *offset_1)
 {
-	// Calculate the change in position along each selected axis
-	float x = arc.gm.target[arc.plane_axis_0] - arc.position[arc.plane_axis_0];
-	float y = arc.gm.target[arc.plane_axis_1] - arc.position[arc.plane_axis_1];
-
 	// *** From Forrest Green - Other Machine Co, 3/27/14
 	// If the distance between endpoints is greater than the arc diameter, disc will be
 	// negative indicating that the arc is offset into the complex plane beyond the reach 
@@ -486,13 +486,13 @@ static void _compute_arc_offsets_from_radius()
     // risks obscuring g-code errors where the radius is actually too small (they will be 
     // treated as half circles), but ensures that all valid arcs end up reasonably close 
     // to their intended paths regardless of any numerical issues.
-	float disc = 4 * square(arc.radius) - (square(x) + square(y));
+	float disc = 4 * square(radius) - (square(x) + square(y));
 
 	// h_x2_div_d == -(h * 2 / d)
 	float h_x2_div_d = (disc > 0) ? -sqrt(disc) / hypotf(x,y) : 0;
 
 	// Invert the sign of h_x2_div_d if circle is counter clockwise (see header notes)
-	if (arc.gm.motion_mode == MOTION_MODE_CCW_ARC) {
+	if (!clockwise) {
         h_x2_div_d = -h_x2_div_d;
     }
 
@@ -501,15 +501,23 @@ static void _compute_arc_offsets_from_radius()
     // single Gcode block. By inverting the sign of h_x2_div_d the center of the circles is 
     // placed on the opposite side of the line of travel and thus we get the inadvisably 
     // long arcs as prescribed.
-	if (arc.radius < 0) {
+	if (radius < 0) {
         h_x2_div_d = -h_x2_div_d;
-        arc.radius *= -1;           // and flip the radius sign while you are at it
     }
 
 	// Complete the operation by calculating the actual center of the arc
-	arc.offset[arc.plane_axis_0] = (x-(y*h_x2_div_d))/2;
-	arc.offset[arc.plane_axis_1] = (y+(x*h_x2_div_d))/2;
-	arc.offset[arc.linear_axis] = 0;
+	*offset_0 = (x-(y*h_x2_div_d))/2;
+	*offset_1 = (y+(x*h_x2_div_d))/2;
+}
+
+static void _compute_arc_offsets_from_radius()
+{
+    cm_arc_radius_offsets(arc.gm.target[arc.plane_axis_0] - arc.position[arc.plane_axis_0],
+                          arc.gm.target[arc.plane_axis_1] - arc.position[arc.plane_axis_1],
+                          arc.radius, arc.gm.motion_mode == MOTION_MODE_CW_ARC,
+                          &arc.offset[arc.plane_axis_0], &arc.offset[arc.plane_axis_1]);
+    if (arc.radius < 0) arc.radius *= -1;
+    arc.offset[arc.linear_axis] = 0;
 }
 
 /*
@@ -594,12 +602,15 @@ static float _estimate_arc_time (float arc_time)
  *	  - arc angular travel in radians (arc.angular_travel)
  *	  - max and min travel in axis 0 and axis 1 (in cm struct)
  */
-// true if the arc, starting at arc.theta and turning arc.angular_travel (signed), passes 'angle'
-static bool _arc_sweeps(float angle)
+// true if an arc starting at theta and turning angular_travel (signed) passes angle
+#ifdef __AVR__
+__attribute__((noinline, optimize("Os")))
+#endif
+bool cm_arc_sweeps(float theta, float angular_travel, float angle)
 {
-	float travel = fabs(arc.angular_travel);
+	float travel = fabs(angular_travel);
 	if (travel >= 2*M_PI) { return (true); }
-	float low = (arc.angular_travel >= 0) ? arc.theta : arc.theta + arc.angular_travel;
+	float low = (angular_travel >= 0) ? theta : theta + angular_travel;
 	float d = angle - low;							// angles are within a few turns: no fmod (1 KB of libm)
 	while (d < 0) { d += 2*M_PI; }
 	while (d >= 2*M_PI) { d -= 2*M_PI; }
@@ -612,11 +623,11 @@ static stat_t _test_arc_soft_limit_plane_axis(float center, uint8_t axis, float 
 	if ((cm.homed[axis] != true) || fp_EQ(cm.a[axis].travel_min, cm.a[axis].travel_max)) {
 		return (STAT_OK);								// same skips as cm_test_soft_limits()
 	}
-	if ((cm.a[axis].travel_max > DISABLE_SOFT_LIMIT) && _arc_sweeps(max_angle) &&
+	if ((cm.a[axis].travel_max > DISABLE_SOFT_LIMIT) && cm_arc_sweeps(arc.theta, arc.angular_travel, max_angle) &&
 		((center + arc.radius) > cm.a[axis].travel_max)) {
 		return (STAT_SOFT_LIMIT_EXCEEDED);
 	}
-	if ((cm.a[axis].travel_min > DISABLE_SOFT_LIMIT) && _arc_sweeps(max_angle + M_PI) &&
+	if ((cm.a[axis].travel_min > DISABLE_SOFT_LIMIT) && cm_arc_sweeps(arc.theta, arc.angular_travel, max_angle + M_PI) &&
 		((center - arc.radius) < cm.a[axis].travel_min)) {
 		return (STAT_SOFT_LIMIT_EXCEEDED);
 	}
