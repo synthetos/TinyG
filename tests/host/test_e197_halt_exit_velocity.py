@@ -40,6 +40,8 @@ CHECK = r'''
 #include "xmega/xmega_rtc.h"
 
 cmSingleton_t cm;
+// Motor geometry is outside this fixture; exercised by test_n112_coordinate_range.
+stat_t nr_position_valid(const float p[]) { (void)p; return STAT_OK; }
 stPrepSingleton_t st_pre;
 float st_get_move_time(const float axis_length[]) { return 0; }
 rtClock_t rtc;

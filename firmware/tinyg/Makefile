@@ -111,3 +111,6 @@ clean:
 -include $(OBJS:.o=.d)
 
 .PHONY: all build size lint flash clean
+
+# N112 admission runs once per input block, outside the motion ISR.
+$(BUILDDIR)/coordinate_range.o: CFLAGS += -Os

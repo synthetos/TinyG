@@ -276,3 +276,5 @@ bool xio_usb_tx_ready(void){return true;}
 bool xio_usb_try_send_frame(const char *s){return true;}
 bool xio_usb_try_send_line(const char *s){return true;}
 uint8_t st_fl_record_pending(void){return false;}
+
+uint8_t get_switch_mode(uint8_t sw) { return sw % 2 ? 0 : 1; }

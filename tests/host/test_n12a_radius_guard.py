@@ -19,6 +19,7 @@ class RadiusGuard(unittest.TestCase):
 #include "canonical_machine.h"
 #include "util.h"
 cmSingleton_t cm;
+stat_t nr_position_valid(const float p[]){return STAT_OK;}
 #define copy_vector(a,b) memcpy(a,b,sizeof(float)*AXES)
 #define _to_millimeters(x) (x)
 float cm_get_active_coord_offset(uint8_t axis){return 0;}

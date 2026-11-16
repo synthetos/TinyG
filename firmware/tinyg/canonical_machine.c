@@ -89,6 +89,7 @@
 #include "tinyg.h"			// #1
 #include "config.h"			// #2
 #include "canonical_machine.h"
+#include "coordinate_range.h"
 #include "controller.h"
 #include "text_parser.h"
 
@@ -637,6 +638,7 @@ stat_t cm_set_model_target(const float target[], const bool flags[])
 		}
         if (!fp_bounded_at(&cm.gm.target[axis], MAX_GEOMETRY_COORDINATE)) { goto invalid_target; }
 	}
+    if (nr_position_valid(cm.gm.target) != STAT_OK) goto invalid_target;
     return (STAT_OK);
 invalid_target:
     copy_vector(cm.gm.target, cm.gmx.position);
@@ -1098,6 +1100,9 @@ stat_t cm_set_coord_value(nvObj_t *nv)
     if (!isfinite(value) || fabs(value) > MAX_GEOMETRY_COORDINATE) {
         return (STAT_INPUT_VALUE_RANGE_ERROR);
     }
+    int8_t axis = _get_axis(nv->index);
+    if (axis < 0 || !nr_offset_valid(axis, value))
+        return STAT_INPUT_VALUE_RANGE_ERROR;
     nv->value_flt = value;
     return (set_flt(nv));
 }
@@ -1235,6 +1240,10 @@ stat_t cm_set_absolute_origin(const float origin[], bool flags[])
 {
 	float value[AXES];
 
+    for (uint8_t axis=0; axis<AXES; axis++) {
+        value[axis] = flags[axis] ? (axis < AXIS_A ? _to_millimeters(origin[axis]) : origin[axis]) : cm.gmx.position[axis];
+    }
+    ritorno(nr_position_valid(value));
 	cm_run_short_move();								// before the rebase below, which would discard it (N87)
 	for (uint8_t axis = AXIS_X; axis < AXES; axis++) {
 		if (flags[axis]) {
@@ -1407,6 +1416,7 @@ static stat_t _straight_traverse(const float target[], const bool flags[], const
                 cm.gm.target[axis] = target[axis];  // stored machine coordinates are already mm/degrees
             }
         }
+        ritorno(nr_position_valid(cm.gm.target));
     } else {
         ritorno(cm_set_model_target(target, flags));
     }
@@ -1503,6 +1513,7 @@ static stat_t _goto_stored_position(const float stored[], const float target[], 
     if (mp_get_planner_buffers_available() < 2) {
         return (STAT_BUFFER_FULL);
     }
+    ritorno(nr_position_valid(stored));
     uint8_t saved_override = cm.gm.absolute_override;
     cm_set_absolute_override(false);
     stat_t status = cm_straight_traverse(target, flags); // intermediate point uses work coordinates
@@ -3146,7 +3157,7 @@ stat_t cm_run_qf(nvObj_t *nv)
 stat_t cm_run_home(nvObj_t *nv)
 {
 	if (nv->value_int == true) {
-        cm_homing_cycle_start();
+        return cm_homing_cycle_start();
     }
 	return (STAT_OK);
 }

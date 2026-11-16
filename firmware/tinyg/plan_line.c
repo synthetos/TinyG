@@ -31,6 +31,7 @@
 #include "config.h"
 #include "controller.h"
 #include "canonical_machine.h"
+#include "coordinate_range.h"
 #include "planner.h"
 #include "motion_profile.h"
 #include "feedlimit.h"
@@ -134,6 +135,9 @@ bool mp_runtime_is_idle()
 
 stat_t mp_aline(GCodeState_t *gm_in)
 {
+    if (nr_position_valid(gm_in->target) != STAT_OK || nr_position_valid(mm.position) != STAT_OK) {
+        return STAT_INPUT_VALUE_RANGE_ERROR;
+    }
 	mpBuf_t *bf; 						// current move pointer
 	float exact_stop = 0;				// preset this value OFF
 	float junction_velocity;

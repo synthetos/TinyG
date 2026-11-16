@@ -13,7 +13,7 @@ import pytest
 pytestmark = [
     pytest.mark.motion, pytest.mark.persists, pytest.mark.resets_board,
     pytest.mark.dialect("d449"), pytest.mark.timeout(45),
-    pytest.mark.bug("N112", on=["d449"]),
+    pytest.mark.bug("N112", on=[]),
 ]
 
 
@@ -59,5 +59,33 @@ def test_n112_large_rebase_is_refused_without_panic(tg, keep, record):
     finally:
         # PANIC requires reset, and reset also prevents huge logical coordinates
         # from reaching the setting-restoration fixture on unfixed firmware.
+        tg.reset()
+        tg.send_gcode("G21 G90 G28.3 X0", check=True, allow="N112 restore logical origin")
+
+
+def test_n112_scale_change_refuses_motion_until_safe_rebase(tg, keep, record):
+    """Idle geometry remains configurable; an unsafe new start cannot move."""
+    motors = [m for m in (1, 2, 3, 4) if tg.get(f"{m}ma") == 0]
+    if not motors:
+        pytest.skip("no motor mapped to X")
+    keep("sl", *(f"{m}{suffix}" for m in motors for suffix in ("sa", "mi", "tr")))
+    tg.send_gcode("G21 G90 G94 G92.1 G49 G54", check=True)
+    tg.send_gcode("G28.3 X0", check=True, allow="N112 initial position")
+    try:
+        for m in motors:
+            for suffix, value in (("sa", 1.8), ("mi", 8), ("tr", 1.25)):
+                tg.set(f"{m}{suffix}", value, allow="N112 initial 1280 steps/mm")
+        tg.set("sl", 0, allow="numeric guard is independent of soft limits")
+        tg.send_gcode("G28.3 X4000", check=True, allow="N112 in-range initial rebase")
+        tg.wait_idle()
+        for m in motors:
+            tg.set(f"{m}tr", 0.5, allow="N112 idle change to 3200 steps/mm")
+        reply = tg.send_gcode("G1 X4000.1 F100", allow="N112 unsafe start refusal")
+        record("n112_scale", {"status": reply.status, "position": tg.get("mpox")})
+        assert reply.status == tg.dialect.status("INPUT_VALUE_RANGE_ERROR"), reply.raw
+        tg.send_gcode("G28.3 X0", check=True, allow="N112 safe recovery without reset")
+        tg.wait_idle()
+        assert tg.get("mpox") == pytest.approx(0, abs=0.001)
+    finally:
         tg.reset()
         tg.send_gcode("G21 G90 G28.3 X0", check=True, allow="N112 restore logical origin")

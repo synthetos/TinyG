@@ -41,7 +41,7 @@ static int exercise(char *s, unsigned n) {
     char none=0, *com=&none,*msg=&none; uint8_t del;
     _normalize_gcode_block(s,&com,&msg,&del);
 
-    int status=_parse_gcode_block(s);
+    int status=_parse_gcode_block(s, "");
     printf("%d %d ",status,executions);
     if(!*s) printf("-");
     for(char *p=s;*p;p++) printf("%02x",(unsigned char)*p);

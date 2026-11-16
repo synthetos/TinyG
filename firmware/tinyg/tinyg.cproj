@@ -186,6 +186,12 @@
     <ExternalMakeFilePath>\\vmware-host\Shared Folders\Alden\Projects\proj38_TinyG\TinyG\firmware\tinyg\Debug\Makefile</ExternalMakeFilePath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="coordinate_range.c">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="coordinate_range.h">
+      <SubType>compile</SubType>
+    </Compile>
     <Compile Include="canonical_machine.c">
       <SubType>compile</SubType>
     </Compile>

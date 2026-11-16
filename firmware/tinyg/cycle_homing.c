@@ -31,6 +31,7 @@
 #include "json_parser.h"
 #include "text_parser.h"
 #include "canonical_machine.h"
+#include "coordinate_range.h"
 #include "planner.h"
 #include "switch.h"
 #include "report.h"
@@ -146,6 +147,7 @@ static int8_t _get_next_axis(int8_t axis);
 
 stat_t cm_homing_cycle_start(void)
 {
+    ritorno(nr_homing_valid());
 	// save relevant non-axis parameters from Gcode model
 	hm.saved_units_mode = cm_get_units_mode(ACTIVE_MODEL);
 	hm.saved_coord_system = cm_get_coord_system(ACTIVE_MODEL);
@@ -170,7 +172,7 @@ stat_t cm_homing_cycle_start(void)
 
 stat_t cm_homing_cycle_start_no_set(void)
 {
-	cm_homing_cycle_start();
+	ritorno(cm_homing_cycle_start());
 	hm.set_coordinates = false;				// set flag to not update position variables at the end of the cycle
 	return (STAT_OK);
 }

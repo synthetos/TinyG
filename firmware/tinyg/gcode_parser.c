@@ -23,6 +23,7 @@
 #include "gcode_parser.h"
 #include "adc_report.h"
 #include "canonical_machine.h"
+#include "coordinate_range.h"
 #include "plan_arc.h"
 #include "spindle.h"
 #include "runtime.h"
@@ -39,7 +40,7 @@ static void _parse_clear(const char *str);
 static stat_t _get_next_gcode_word(char **pstr, char *letter, float *value, uint8_t *decimals);
 static stat_t _point(float value);
 static stat_t _validate_gcode_block(void);
-static stat_t _parse_gcode_block(char *line);	// Parse the block into the GN/GF structs
+static stat_t _parse_gcode_block(char *line, char *msg);	// Parse the block into the GN/GF structs
 static stat_t _execute_gcode_block(void);		// Execute the gcode block
 
 // A second code of one modal group, or a second next action, on a line is an error (NIST 3.3.5) (E152)
@@ -64,21 +65,13 @@ stat_t gc_gcode_parser(char *block)
 	char *msg = &none;					// gcode message or NUL string
 	uint8_t block_delete_flag;
 
-	rt_qt_invalidate();						// any G-code admitted for execution, before its side effects
 	_normalize_gcode_block(str, &com, &msg, &block_delete_flag);
 
-	// queue a "(MSG" response
-	if (*msg != NUL) {
-    	(void)cm_message(msg);
-	}
-
-	if (str[0] == NUL) {                    // normalization returned null string
-		return (STAT_OK);                   // most likely a comment line
-	}
-
-    // Trap M30 and M2 as $clear conditions. This has no effect it not in ALARM or SHUTDOWN
-    _parse_clear(str);                      // parse Gcode and clear alarms if M30 or M2 is found
-    ritorno(cm_is_alarmed());               // return error status if in alarm, shutdown or panic
+    if (str[0] == NUL) {
+        rt_qt_invalidate();
+        if (*msg != NUL) (void)cm_message(msg);
+        return STAT_OK;
+    }
 
 	// Block delete omits the line if a / char is present in the first space
 	// For now this is unconditional and will always delete
@@ -86,7 +79,7 @@ stat_t gc_gcode_parser(char *block)
 	if (block_delete_flag == true) {
 		return (STAT_NOOP);
 	}
-	return(_parse_gcode_block(block));
+	return(_parse_gcode_block(block, msg));
 }
 
 /*
@@ -350,7 +343,7 @@ static stat_t _validate_gcode_block()
  *	A number of implicit things happen when the gn struct is zeroed:
  *	  - inverse feed rate mode is canceled - set back to units_per_minute mode
  */
-static stat_t _parse_gcode_block(char *buf)
+static stat_t _parse_gcode_block(char *buf, char *msg)
 {
 	char *pstr = (char *)buf;		// persistent pointer into gcode block for parsing words
 	char *word_start = pstr;
@@ -583,6 +576,11 @@ static stat_t _parse_gcode_block(char *buf)
 	}
 	ritorno(_validate_gcode_block());
 	if (repeated_word) { return (STAT_GCODE_GENERIC_INPUT_ERROR); }
+    ritorno(nr_block_valid()); // refuse before ANY model/queue/hardware effects (N112)
+    _parse_clear(buf);
+    ritorno(cm_is_alarmed());
+    rt_qt_invalidate();
+    if (*msg != NUL) (void)cm_message(msg);
 	return (_execute_gcode_block());		// if successful execute the block
 }
 
