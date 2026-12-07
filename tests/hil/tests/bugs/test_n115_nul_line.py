@@ -46,12 +46,12 @@ def rxm(request, tg, keep):
 CASES = {
     # wire bytes, the status of each reply (one per entry), the bytes those replies' footers count in character mode
     "leading-nul": (b"\x00G91\n", ["MALFORMED"], 5),
-    "nul-in-line": (b"G90\x00G91\n", ["MALFORMED"], 9),
+    "nul-in-line": (b"G90\x00G91\n", ["MALFORMED"], 8),
     "utf16-line": (b"\x00G\x009\x001\x00\r\x00\n", ["MALFORMED"], 8),   # NUL LF after it: blank, counted next
 }
 
 
-@pytest.mark.bug("N115", on=["d449"])
+@pytest.mark.bug("N115", on=[])
 @pytest.mark.parametrize("case", list(CASES))
 def test_nul_line_gets_one_reply_and_does_not_run(tg, record, rxm, case):
     wire, expect, counted = CASES[case]
@@ -68,7 +68,7 @@ def test_nul_line_gets_one_reply_and_does_not_run(tg, record, rxm, case):
 
 
 @pytest.mark.parametrize("rxm", [pytest.param(1, id="line-mode"),       # already blank on edge-next: a guard only
-                                 pytest.param(0, id="char-mode", marks=pytest.mark.bug("N115", on=["d449"]))],
+                                 pytest.param(0, id="char-mode", marks=pytest.mark.bug("N115", on=[]))],
                          indirect=True)
 def test_nul_only_line_is_blank(tg, record, rxm):
     """No reply for a line of only NULs, as for a bare CR or LF; in character mode its bytes ride on the next reply."""

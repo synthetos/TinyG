@@ -242,20 +242,45 @@ static stat_t _controller_state()
 
 #ifdef __AVR
 /*
- * _reject_overlong_line() - answer a truncated line-mode line with one error response (E087)
+ * _reject_line() - answer a line that must not run with one error response, and no alarm
  *
- *	The line is not executed: running the front of a cut line (or its remainder) is unsafe.
- *	No alarm - the input was bad, the machine is fine.
+ *	STAT_INPUT_EXCEEDS_MAX_LENGTH: a truncated line (E087). Running the front of a cut line (or its
+ *	remainder) is unsafe. STAT_INVALID_OR_MALFORMED_COMMAND: a line holding a NUL byte (N115), which
+ *	would otherwise run cut short at the NUL or be dropped without a reply. The input was bad, the
+ *	machine is fine. The NUL line is not echoed: its NULs are stored as RX_NUL_MARK.
  */
-static void _reject_overlong_line()
+static void _reject_line(stat_t status)
 {
-	strncpy(cs.saved_buf, cs.bufp, SAVED_BUFFER_LEN-1);
+	if (status == STAT_INPUT_EXCEEDS_MAX_LENGTH) {
+		strncpy(cs.saved_buf, cs.bufp, SAVED_BUFFER_LEN-1);
+	} else {
+		cs.saved_buf[0] = NUL;
+	}
 	if (cs.comm_mode == TEXT_MODE) {
-		text_response(STAT_INPUT_EXCEEDS_MAX_LENGTH, cs.saved_buf);
+		text_response(status, cs.saved_buf);
 	} else {
 		nv_reset_nv_list("");
-		nv_print_list(STAT_INPUT_EXCEEDS_MAX_LENGTH, TEXT_RESPONSE, JSON_RESPONSE);
+		nv_print_list(status, TEXT_RESPONSE, JSON_RESPONSE);
 	}
+}
+
+/*
+ * _nul_line() - true if the line held a NUL byte among other content: refuse it (N115)
+ *
+ *	The reader stores a NUL as RX_NUL_MARK, so the line keeps its length (character-mode footers count every
+ *	byte, E164). A line of only NULs and white space - the NUL between CR and LF in UTF-16 text - becomes a
+ *	blank line, as a bare CR or LF is.
+ */
+static bool _nul_line(char *line)
+{
+	if (strchr(line, RX_NUL_MARK) == NULL) { return (false); }
+	for (char *c = line; *c != NUL; c++) {
+		if ((*c != RX_NUL_MARK) && (*c != SPC) && (*c != TAB)) { return (true); }
+	}
+	for (char *c = line; *c != NUL; c++) {
+		if (*c == RX_NUL_MARK) { *c = SPC; }
+	}
+	return (false);
 }
 
 /*
@@ -309,7 +334,9 @@ static stat_t _dispatch_command()
         return (STAT_OK);
     }
     if ((cs.bufp != (char *)NULL) && (flags & DEV_IS_OVERFLOW)) {
-        _reject_overlong_line();
+        _reject_line(STAT_INPUT_EXCEEDS_MAX_LENGTH);
+    } else if ((cs.bufp != (char *)NULL) && _nul_line(cs.bufp)) {
+        _reject_line(STAT_INVALID_OR_MALFORMED_COMMAND);   // a NUL among other content (N115)
     } else if (cs.bufp != (char *)NULL) {   // process the command
         _dispatch_kernel();
     }
@@ -333,7 +360,9 @@ static stat_t _dispatch_control()
 		return (STAT_OK);
 	}
 	if ((cs.bufp != (char *)NULL) && (flags & DEV_IS_OVERFLOW)) {
-		_reject_overlong_line();
+		_reject_line(STAT_INPUT_EXCEEDS_MAX_LENGTH);
+	} else if ((cs.bufp != (char *)NULL) && _nul_line(cs.bufp)) {
+		_reject_line(STAT_INVALID_OR_MALFORMED_COMMAND);   // a NUL among other content (N115)
 	} else if (cs.bufp != (char *)NULL) {   // process the command
     	_dispatch_kernel();
 	}

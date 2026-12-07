@@ -347,6 +347,9 @@ static int _gets_helper(xioDev_t *d, xioUsart_t *dx)
         return (XIO_EAGAIN);
     }
 
+    if (c == NUL) {                             // read back, a NUL would end the line early or make it look
+        c = (char)0xFF;                         // blank: keep its place and byte count as RX_NUL_MARK, which
+    }                                           // never occurs in UTF-8; the controller refuses the line (N115)
     if (d->len >= d->size) {                    // handle buffer overruns: drain to the end of the line
         if ((c != CR) && (c != LF)) {           // discard the rest of an overlong line, so it can't
             return (XIO_EAGAIN);                // come back as a separate line (E087)
