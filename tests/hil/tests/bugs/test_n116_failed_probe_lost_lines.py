@@ -47,7 +47,7 @@ def program():
       + ["M2"])                             # clears the alarm (and restores G90)
 
 
-@pytest.mark.bug("N116", on=["d449"])
+@pytest.mark.bug("N116", on=[])
 def test_lines_after_failed_probe_each_get_one_reply(tg, keep, record):
     use_zmin_probe(tg, keep)
     keep("g54x", "g54z")

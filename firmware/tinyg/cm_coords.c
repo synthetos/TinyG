@@ -231,7 +231,7 @@ bool cm_persistence_busy()
 }
 
 #ifdef __AVR
-static uint32_t last_rx;					// when a byte was last seen arriving
+static uint32_t last_io;					// when a byte was last seen arriving, or output was last queued (N116)
 #endif
 
 /*
@@ -250,12 +250,12 @@ static bool _host_awaits_reply()
 	while ((SysTickTimer_getValue() - start) < G10_HOST_WAIT_MS) {
 		if (xio_get_rx_bufcount_usart(&USBu) != 0) { break; }
 		if (xio_usb_take_rx_seen()) {
-			last_rx = SysTickTimer_getValue();
+			last_io = SysTickTimer_getValue();
 			return (false);
 		}
 	}
 	if (xio_get_rx_bufcount_usart(&USBu) != 0) {
-		last_rx = SysTickTimer_getValue();
+		last_io = SysTickTimer_getValue();
 		return (false);
 	}
 #endif
@@ -296,10 +296,13 @@ stat_t cm_deferred_write_callback()
     SREG = saved_sreg;
     static uint32_t ready_since;
     uint32_t now = SysTickTimer_getValue();
-    if (xio_usb_take_rx_seen()) { last_rx = now; }
+    // A reply makes a streaming host send its next lines: the wire is quiet only once neither side has
+    // sent for a while. A cycle can keep this callback from running for seconds while the host waits on
+    // its replies, so its last byte alone may be long past when the replies (and its next lines) start (N116).
+    if (xio_usb_take_rx_seen() | xio_usb_take_tx_seen()) { last_io = now; }
     if (!ready || ran) { ready_since = now; }	// a block ran, seen or not: the rest starts again
     if (ready) {
-        uint32_t gap = now - last_rx;
+        uint32_t gap = now - last_io;
         bool polled = ((now - ready_since) >= G10_SAVE_WAIT_MS) && (gap >= G10_QUIET_MIN_MS) &&
                       (gap < (G10_QUIET_MIN_MS + G10_QUIET_SLOT_MS));
         if (xio_isbusy() || ((gap < G10_QUIET_MS) && !polled)) { return (STAT_OK); }

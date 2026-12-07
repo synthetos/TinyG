@@ -39,7 +39,7 @@ struct {int buffer_state;} st_pre;
 struct {uint8_t CTRLA;} uart;
 struct {buffer_t tx_buf_head,tx_buf_tail;char tx_buf[8]; typeof(uart)*usart;} USBu;
 struct {bool flag_crlf;} USB;
-uint8_t SREG=0x80; static bool usb_activity;
+uint8_t SREG=0x80; static bool usb_activity, usb_tx_seen;
 static int reports,off,flushes,sleeps,scenario; static bool in_wait;
 #define cli() (SREG &= ~0x80)
 static bool mp_has_runnable_buffer(void){return true;}

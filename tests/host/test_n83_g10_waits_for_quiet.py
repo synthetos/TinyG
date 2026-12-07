@@ -44,14 +44,15 @@ PRELUDE = r'''
 #include "util.h"
 cmSingleton_t cm;
 bool FLAGS_NONE[AXES];
-static int saves, rx, tx, seen, arrive_in = -1;
+static int saves, rx, tx, seen, sent, arrive_in = -1;
 static bool listening;
-static uint32_t now, last_rx;
+static uint32_t now, last_io;
 mpBufferPool_t mb;
 static int USBu;
 uint16_t xio_get_rx_bufcount_usart(void *p) { return rx; }
 uint16_t xio_get_tx_bufcount_usart(void *p) { return tx; }
 uint8_t xio_usb_take_rx_seen(void) { int s = seen; seen = 0; return s; }
+uint8_t xio_usb_take_tx_seen(void) { int s = sent; sent = 0; return s; }   /* output queued (N116) */
 uint32_t SysTickTimer_getValue(void) {                   /* in the setter time only passes by reading the clock */
     if (listening) { now++; if ((arrive_in >= 0) && (arrive_in-- == 0)) { seen = 1; } }
     return now;
@@ -77,7 +78,7 @@ static float v[AXES] = {1,2,3};
 static bool flags[AXES] = {true,true,true};
 
 static void prepare(void) {
-    memset(&cm, 0, sizeof(cm)); saves = rx = tx = seen = 0; arrive_in = -1; now += 100000;
+    memset(&cm, 0, sizeof(cm)); saves = rx = tx = seen = sent = 0; arrive_in = -1; now += 100000;
     cm.gf.parameter = cm.gf.L_word = true; cm.gm.coord_system = G54;
     cm_deferred_write_callback();                        /* the main loop runs it all the time */
 }
@@ -260,6 +261,36 @@ int main(void) {
             assert(saves == 0);
         }
     }
+
+    /* N116: a G38.2 that misses after seconds. The host sent the lines behind it before the probe started and has been
+       silent since, waiting on replies, and the probe kept this callback from running at all. The alarm's replies go
+       out and the host answers them a few ms later, inside a write if one starts there: the save must not start. */
+    prepare();
+    g10(5);
+    run_for(G10_QUIET_MS - 50);                          /* the lines behind the probe came in, then silence */
+    skipped(12000);                                      /* the probe: no byte arrives and the callback never runs */
+    sent = 1; cm_deferred_write_callback();              /* the alarm report and the first 204 replies are queued */
+    run_for(3);                                          /* and sent; the host has not answered yet */
+    assert(saves == 0);
+    for (int ms = 1; ms <= 2000; ms++) {                 /* then it streams: a line and its reply every few ms */
+        now++;
+        if (ms % 5 == 0) { seen = 1; sent = 1; }
+        cm_deferred_write_callback();
+    }
+    assert(saves == 0);
+    run_for(G10_QUIET_MS - 1);                           /* quiet both ways */
+    assert(saves == 0);
+    run_for(1);
+    assert(saves == 36);
+
+    /* replies alone also restart the wait: the board answering lines queued before a long cycle */
+    prepare();
+    g10(5);
+    skipped(G10_SAVE_WAIT_MS * 2);
+    for (int ms = 1; ms <= 1000; ms++) { now++; if (ms % 20 == 1) { sent = 1; } cm_deferred_write_callback(); }
+    assert(saves == 0);
+    run_for(G10_QUIET_MS);
+    assert(saves == 36);
 
     /* a tick count that wraps holds neither wait back for good */
     prepare(); now = 0xFFFFFFE0UL; start = now; cm_deferred_write_callback();
