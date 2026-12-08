@@ -41,6 +41,7 @@
 // Terminate a partial line before resuming or flushing. Reset/enquiry/flow control are unchanged.
 static volatile bool rx_in_line;
 static volatile uint8_t usb_rx_seen;			// a byte came in since xio_usb_take_rx_seen()
+static volatile uint8_t usb_tx_seen;			// output was queued since xio_usb_take_tx_seen() (N116)
 static bool usb_boot_discard; // boot-time partial input needs a clean boundary
 static volatile uint8_t usb_activity;			// a byte came in or went out since xio_usb_is_quiet() last looked
 
@@ -98,6 +99,7 @@ static int _putc_usb_raw(const char c)
     if (next == USBu.tx_buf_tail) { return _putc_usb_wait(c); }
     USBu.usart->CTRLA = CTRLA_RXON_TXOFF;
     usb_activity = true;
+    usb_tx_seen = true;
     USBu.tx_buf[next] = c;
     USBu.tx_buf_head = next;
     USBu.usart->CTRLA = CTRLA_RXON_TXON;
@@ -341,6 +343,19 @@ uint8_t xio_usb_take_rx_seen(void)
 	cli();
 	uint8_t seen = usb_rx_seen;
 	usb_rx_seen = false;
+	SREG = saved_sreg;
+	return (seen);
+}
+
+/*
+ * xio_usb_take_tx_seen() - was output queued since the last call? (N116)
+ */
+uint8_t xio_usb_take_tx_seen(void)
+{
+	uint8_t saved_sreg = SREG;					// take and clear as one, as for usb_rx_seen
+	cli();
+	uint8_t seen = usb_tx_seen;
+	usb_tx_seen = false;
 	SREG = saved_sreg;
 	return (seen);
 }

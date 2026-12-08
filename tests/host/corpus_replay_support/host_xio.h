@@ -4,6 +4,7 @@
 #define ASCII_CR 13
 bool xio_isbusy(void);
 static inline uint8_t xio_usb_take_rx_seen(void) { return 0; }
+static inline uint8_t xio_usb_take_tx_seen(void) { return 0; }
 static int USBu;
 static inline uint16_t xio_get_rx_bufcount_usart(const int *d) { return 0; }
 void xio_flush_read(void);

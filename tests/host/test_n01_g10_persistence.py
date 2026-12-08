@@ -30,7 +30,7 @@ bool FLAGS_NONE[AXES];
 static int saves, rx, tx;
 static bool segment;
 static int USBu;
-static uint32_t last_rx;
+static uint32_t last_io;
 mpBufferPool_t mb;
 static unsigned char SREG;
 #undef cli
@@ -38,6 +38,7 @@ static unsigned char SREG;
 uint16_t xio_get_rx_bufcount_usart(void *p) { return rx; }
 uint16_t xio_get_tx_bufcount_usart(void *p) { return tx; }
 uint8_t xio_usb_take_rx_seen(void) { return 0; }
+uint8_t xio_usb_take_tx_seen(void) { return 0; }
 uint32_t SysTickTimer_getValue(void) { static uint32_t t = 100000; return t++; }
 bool st_aline_in_flight(void) { return segment; }
 bool mp_runtime_is_idle(void) { return true; }
