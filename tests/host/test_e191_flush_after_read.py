@@ -62,7 +62,9 @@ static char *readline(devflags_t *flags,uint16_t *size) {
 }
 static void _count_line(uint16_t n) {(void)n;}
 static void _reject_damaged_line(void) {assert(0);}
-static void _reject_overlong_line(void) {assert(0);}
+enum {STAT_INPUT_EXCEEDS_MAX_LENGTH=107,STAT_INVALID_OR_MALFORMED_COMMAND=101};
+static void _reject_line(int status) {(void)status;assert(0);}
+static bool _nul_line(char *line) {(void)line;return false;}
 static void _dispatch_kernel(void) {dispatched++;}
 '''
     code += fn("controller.c", "_dispatch_command")

@@ -114,6 +114,7 @@ typedef uint16_t devflags_t;
 #define DEV_IS_DATA			(0x0002)    // device is set as a data channel
 #define DEV_IS_PRIMARY		(0x0004)    // device is the primary control channel
 #define DEV_IS_OVERFLOW		(0x0008)    // line-mode buffer: the line was longer than the buffer (truncated)
+#define RX_NUL_MARK			((char)0xFF) // a received NUL, as stored in the line (N115). Never valid in UTF-8.
 #define DEV_IS_BOTH			(DEV_IS_CTRL | DEV_IS_DATA)
 
 // device connection state
