@@ -41,6 +41,7 @@ nvList_t nvl;
 nvStr_t nvStr;
 jsSingleton_t js;
 txtSingleton_t txt;
+cmSingleton_t cm;
 enum { SYNC_OFF, SYNC_REQUESTED, SYNC_WAITING };
 static struct { uint8_t state; } motion_sync;
 uint8_t cm_get_units_mode(const GCodeState_t *gcode_state) { (void)gcode_state; return MILLIMETERS; }
@@ -132,7 +133,7 @@ class TextMessageSlot(unittest.TestCase):
             c, exe = tmp / "msg.c", tmp / "msg"
             c.write_text(code)
             subprocess.run([cc, "-std=gnu99", "-O1", "-fsanitize=address,undefined","-fstrict-flex-arrays=3", "-D__TEXT_MODE",
-                            "-D_POSIX_C_SOURCE=200809L", "-Wno-macro-redefined", "-I" + str(tmp),
+                            "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-Wno-macro-redefined", "-I" + str(tmp),
                             "-I" + str(FIRMWARE), str(c), "-lm", "-o", str(exe)], check=True)
             result = subprocess.run([str(exe)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

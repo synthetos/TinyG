@@ -38,6 +38,6 @@ int main(void){
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/'inverse.c';p.write_text(code);exe=p.with_suffix('')
    fixture=Path(__file__).parent/'planner_startup'
-   subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L','-I'+str(fixture),'-I'+str(ROOT),str(p),'-lm','-o',str(exe)],check=True)
+   subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE','-I'+str(fixture),'-I'+str(ROOT),str(p),'-lm','-o',str(exe)],check=True)
    r=subprocess.run([str(exe)],capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
 if __name__=='__main__':unittest.main()

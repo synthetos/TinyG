@@ -19,6 +19,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # host tests read older revisions (edge-0.97-final, 998c02eb) with git show
 
       - name: Install AVR toolchain (pinned, tools/avr-toolchain)
         run: tools/avr-toolchain/install-apt.sh
@@ -28,6 +30,9 @@ jobs:
         run: python3 -I -m unittest discover -s . -t .
 
       - uses: astral-sh/setup-uv@v6
+
+      - name: zsh (the night-loop scripts the offline tests source are zsh)
+        run: sudo apt-get install -y --no-install-recommends zsh
 
       - name: HIL harness offline tests
         working-directory: tests/hil

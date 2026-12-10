@@ -24,7 +24,7 @@ class DefinedInitialization(unittest.TestCase):
             path.write_text(source)
             exe = path.with_suffix("")
             built = subprocess.run([
-                "cc", "-std=gnu99", "-O1", "-g", "-D_POSIX_C_SOURCE=200809L",
+                "cc", "-std=gnu99", "-O1", "-g", "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE",
                 "-fsanitize=undefined,address", "-fno-sanitize-recover=all",
                 "-I" + str(HEADERS), "-I" + str(FW), *extra,
                 str(path), "-lm", "-o", str(exe)
