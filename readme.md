@@ -6,7 +6,7 @@
 > Do not run it on a production machine or on a job you cannot afford to lose.
 > For production use the `master` branch.
 
-**What this is.** `edge-next` is build **450.01**, the next step after `edge-0.97` (449.01). It brings well over a hundred fixes found by a code audit of edge-0.97: motion planning, feedhold, homing, probing, G-code parsing, serial input and flow control, and settings storage.
+**What this is.** `edge-next` is the 450.x line, the next step after `edge-0.97` (449.01). It started with well over a hundred fixes found by a code audit of edge-0.97 (motion planning, feedhold, homing, probing, G-code parsing, serial input and flow control, settings storage) and has had bug-fix releases since. The current build and its notes are on the [releases page](https://github.com/synthetos/TinyG/releases); `{fb:n}` reports the build a board runs.
 
 **How it was tested.** Most fixes have a test that fails on the old firmware and passes on the new one, run on real TinyG v8 boards over USB; many also have a desktop test of the C code. Some fixes are checked only by desktop tests, a build, or review, and timing claims rely on logic-analyzer captures only where one was taken. That makes it better tested than earlier edge builds, but it is still new code, and it has had far less real-world use than `master`. Some behaviour changed on purpose (for example, G-code lines that used to run with a silently wrong meaning are now rejected with an error, and lost serial input raises ALARM 13 instead of running).
 
@@ -44,13 +44,17 @@ See these links for more details.
 
 * MASTER is the current production code. This is not updated very frequently.
 
-* EDGE-NEXT (this branch) is bleeding-edge work toward the next release: build 450.01, edge-0.97 plus the audit fixes. Expect bugs; not for production.
+* EDGE-NEXT (this branch) is the 450.x line: edge-0.97 plus the audit fixes and later bug-fix releases (see the [releases page](https://github.com/synthetos/TinyG/releases)). Expect bugs; not for production.
 
 * EDGE branches are work-in-process for the next Master releases. Depending on the velocity of changes they will be somewhere between alpha and beta. An attempt is made to keep everything working and usable, but there are no guarantees for edge branches. Generally speaking, edge branches should not be used for production uses - use the master branch instead.
 
 * Edge-0.97 is designed to be (mostly) backwards compatible with Master 440.xx. Changes are new features and additions that do not break current processing. However, there are a few changes that affect communication and other behaviors. These are listed below as Changes Affecting Migration from Master 440.xx to Edge-0.97.
 
 * Edge-0.98 ports-in functionality available in the g2 code base. There are many changes that affect migration from Master 440.xx or edge-0.98. Please refer the the edge-0.98 readme or wiki for details.
+
+### HISTORY
+
+The sections below describe edge-0.97 relative to master 440.xx and are kept for reference. They are not updated for the 450.x line; see the releases page and the wiki for current behaviour.
 
 #### SUMMARY OF CHANGES
 Features added:
