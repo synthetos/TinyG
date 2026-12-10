@@ -16,11 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install AVR toolchain
+      # Pinned: the same versions as tools/avr-toolchain/Dockerfile, the image merge gates and bench soaks build
+      # with. Change them only together, and re-verify a release hex on the bench.
+      - name: Install AVR toolchain (pinned)
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-avr avr-libc binutils-avr
+          sudo apt-get install -y --no-install-recommends \
+            gcc-avr=1:7.3.0+Atmel3.7.0-1 avr-libc=1:2.0.0+Atmel3.7.0-1 binutils-avr=2.26.20160125+Atmel3.7.0-2
           avr-gcc --version | head -1
+          test "$(avr-gcc -dumpversion)" = 7.3.0
 
       - name: Build
         working-directory: firmware/tinyg
@@ -73,7 +77,7 @@ jobs:
           cat > notes.md <<NOTES
           TinyG firmware build $BUILD for the TinyG v8 board (ATxmega192A3).
 
-          Built by CI with avr-gcc from the tagged source using \`firmware/tinyg/Makefile\`.
+          Built by CI with the pinned avr-gcc 7.3.0 from the tagged source using \`firmware/tinyg/Makefile\`.
           Flash \`tinyg-$BUILD.hex\` with the xboot bootloader (see the wiki), e.g.:
 
               avrdude -p x192a3 -c avr109 -b 115200 -P <port> -U flash:w:tinyg-$BUILD.hex
