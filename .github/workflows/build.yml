@@ -19,6 +19,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # host tests read older revisions (edge-0.97-final, 998c02eb) with git show
 
       - name: Install AVR toolchain (pinned, tools/avr-toolchain)
         run: tools/avr-toolchain/install-apt.sh
