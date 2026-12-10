@@ -11,20 +11,38 @@ permissions:
   contents: write
 
 jobs:
+  # Hardware-free checks: firmware host tests (C extracted from the firmware, built with sanitizers; some also
+  # compile with avr-gcc) and the HIL harness offline tests. Board tests run on the bench, not here.
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install AVR toolchain (pinned, tools/avr-toolchain)
+        run: tools/avr-toolchain/install-apt.sh
+
+      - name: Firmware host tests
+        working-directory: tests/host
+        run: python3 -I -m unittest discover -s . -t .
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: HIL harness offline tests
+        working-directory: tests/hil
+        run: |
+          uv sync --extra mso
+          uv run pytest -q tests/test_harness_offline.py tests/test_*_offline.py
+
   build:
+    needs: test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      # Pinned: the same versions as tools/avr-toolchain/Dockerfile, the image merge gates and bench soaks build
-      # with. Change them only together, and re-verify a release hex on the bench.
-      - name: Install AVR toolchain (pinned)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc-avr=1:7.3.0+Atmel3.7.0-1 avr-libc=1:2.0.0+Atmel3.7.0-1 binutils-avr=2.26.20160125+Atmel3.7.0-2
-          avr-gcc --version | head -1
-          test "$(avr-gcc -dumpversion)" = 7.3.0
+      - name: Install AVR toolchain (pinned, tools/avr-toolchain)
+        run: tools/avr-toolchain/install-apt.sh
 
       - name: Build
         working-directory: firmware/tinyg
