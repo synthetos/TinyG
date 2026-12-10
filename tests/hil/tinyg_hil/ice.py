@@ -301,6 +301,12 @@ class Ice:
                 raise RuntimeError("CPU left halted or run state unconfirmed after bounded ICE resume") from last
             time.sleep(0.001)
 
+    def target_running(self):
+        """True if the debugger reports the CPU running. A query only: it does not halt the CPU."""
+        from pyedbglib.protocols.avr8protocol import Avr8Protocol
+        with self._mutex:
+            return self.protocol.get_byte(Avr8Protocol.AVR8_CTXT_TEST, Avr8Protocol.AVR8_TEST_TGT_RUNNING) == 1
+
     def _retry(self, fn, *args):
         from pyedbglib.protocols.jtagice3protocol import Jtagice3ResponseError
         end = time.monotonic() + 0.5

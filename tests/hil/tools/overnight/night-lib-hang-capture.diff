@@ -1,0 +1,43 @@
+--- night/night-lib.sh
++++ night/night-lib.sh
+@@ -52,6 +52,16 @@
+   [[ $got == $want ]] && return 0
+   echo "$(date '+%m-%d %T') $BENCH BENCH SETUP: record says $1 but the board reports fb ${got:-none}; reflashing" >> $LOG; return 1
+ }
++# Before anything can reset a silent board (^X from test_reset_board.py, ^X from a harness connect's _wake,
++# or an ICE reset), save where its CPU is. hang_capture sends one JSON GET (no XON, no ^X); only on no reply does it
++# attach the ICE and write logs/hangs/hang-<UTC>-<port>.json (PC, SP, SREG, PMIC, USARTC0.CTRLA, WDT.CTRL). It resets nothing.
++_hang_capture() {
++  [[ -n ${NO_ICE:-} ]] && return 0
++  local out rc
++  out=$(uv run python -m tinyg_hil.hang_capture --port $P --out-dir $N/logs/hangs --timeout 20 2>>$N/logs/$BENCH-hang.err); rc=$?
++  (( rc == 10 || rc == 11 )) && echo "$(date '+%m-%d %T') $BENCH NO REPLY before $1 (after job: ${PREV:-?}) | capture rc=$rc ${out:0:300}" >> $LOG
++  return 0
++}
+ # A board whose main loop is gone ignores ^X; the debugger resets it (nothing in flash or EEPROM changes).
+ # Before the reset, where the CPU is (three samples) and the key state go to the log as a BOARD LOCKED finding,
+ # so a dead main loop is a scoreboard entry and not a silent bench stop.
+@@ -75,6 +85,7 @@
+   [[ -n $snap ]] && uv run python -m tinyg_hil restore --port $P $snap >> $N/logs/$BENCH-restore.log 2>&1
+ }
+ _unstick() {
++  _hang_capture unstick
+   uv run python -m tinyg_hil json --port $P '{"stat":null}' >/dev/null 2>&1 || _ice_reset
+   uv run python -m tinyg_hil json --port $P '{"clear":null}' >/dev/null 2>&1
+   env uv run pytest tests/diagnostics/test_reset_board.py $O --diagnostics >/dev/null 2>&1
+@@ -116,6 +127,7 @@
+ job() {
+   local label=$1 t=$2; shift 2
+   local r rr verdict
++  _hang_capture "job $label"                             # first: _flashed and _line_pool connect, and connect sends ^X
+   _flashed ${WT:-wt-night} || _flash_night || return
+   _line_pool "$label"
+   r=$(_pt "$@")
+@@ -136,6 +148,7 @@
+     echo "$(date '+%m-%d %T') $BENCH $label | $r | first leg over 30 min: not rerun, not compared (job too long for the loop)" >> $LOG; PREV=$label; return
+   fi
+   if [[ $r =~ "(^| )[0-9]+ failed" || $r == *error* ]]; then
++    _hang_capture "reset after $label"
+     env uv run pytest tests/diagnostics/test_reset_board.py $O --diagnostics >/dev/null 2>&1
+     _golden_restore "$label"
+     rr=$(_pt "$@")

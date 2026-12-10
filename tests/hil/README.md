@@ -49,6 +49,15 @@ uv run python -m tinyg_hil.ice where
 uv run pytest --port ... --ice           # enables tests marked @pytest.mark.ice (fixture: ice)
 ```
 
+**No-reply capture.** `python -m tinyg_hil.hang_capture --port P --out-dir DIR` saves where a silent board's CPU is, before anything resets it.
+- It sends one `{"fb":null}` on the raw port. It never sends XON or ^X. (`TinyG.connect()` sends ^X to a silent board, so it is not used.)
+- A reply exits 0, with no capture and no record.
+- No reply: the ICE takes three halt/read/resume samples of the PC, SP, SREG, PMIC.CTRL, PMIC.STATUS, USARTC0.CTRLA and WDT.CTRL.
+- The record `hang-<UTC>-<port>.json` also holds the firmware and harness revisions, the halt effect and any errors. It is fsynced after every step.
+- The capture has a time limit (`--timeout`, default 20 s). A probe fault or a timeout leaves a partial record. Exit codes: 10 complete, 11 partial.
+- `--reset ctrlx|ice` resets only after the record is sealed. The default is no reset: the caller resets.
+- `tools/overnight/night-lib-hang-capture.diff` is the proposed wiring for the night loop. It is not applied.
+
 **Switchbox (electrical switches).** A Feather HUZZAH ESP8266 wired to the TinyG's limit/homing inputs opens and closes them as a real switch would: open-drain contacts, timed pulses and bounces on the board, ttl auto-release, and an event log with µs timestamps. The box itself (firmware, wiring, API, limits) lives in its own repository, synthetos/tinyg-switchbox. This harness keeps the client (`tinyg_hil/switchbox.py`, with a pinned copy of the API in `tinyg_hil/data/switchbox-openapi.json`), the `switchbox` fixture and the tests that use the box.
 
 ```
