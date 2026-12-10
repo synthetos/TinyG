@@ -33,7 +33,9 @@ PRELUDE = OVERRIDE_STUBS + r'''
 #define NUL 0
 #define CR 13
 #define LF 10
+#ifndef UINT8_MAX
 #define UINT8_MAX 255
+#endif
 #define XON 0x11
 #define XOFF 0x13
 #define CHAR_RESET 24

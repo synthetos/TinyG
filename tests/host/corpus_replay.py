@@ -153,7 +153,7 @@ def build(source, output, cc="cc"):
             "-Dsnprintf_P=snprintf", "-O1", "-g", "-funsigned-char",
             "-fsanitize=address,undefined,float-cast-overflow","-fstrict-flex-arrays=3",
             "-fno-sanitize-recover=all", "-Wno-incompatible-pointer-types",
-            "-D_POSIX_C_SOURCE=200809L", "-include", "tgmath.h", "-include",
+            "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-include", "tgmath.h", "-include",
             str(output / "host_types.h"), "-I" + str(output),
             "-I" + str(output / "headers"), "-I" + str(fw)]
     if platform.system() == "Darwin":
