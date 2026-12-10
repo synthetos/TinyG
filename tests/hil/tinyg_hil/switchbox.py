@@ -254,7 +254,10 @@ class SwitchBox:
             # An uptime shorter than the time since the port opened means it booted after we opened it. This holds
             # on the ESP8266, whose reset-on-open is the case it guards; on the ESP32-S2 uptime survives a software
             # reset, so rebooted_since_connect() and rebooted_between_connections compare boot_id instead.
-            self.reset_on_connect = self.boot_seen or info["uptime_ms"] < elapsed_ms + 300
+            # A boot line means the box just booted, except on native USB ("asserted" lines: the Feather ESP32-S2),
+            # where the firmware holds its boot line until the first host connects after power-on.
+            self.reset_on_connect = ((self.boot_seen and self.lines != "asserted")
+                                     or info["uptime_ms"] < elapsed_ms + 300)
             if self.reset_on_connect and not self.allow_reset:
                 raise SwitchBoxRebooted("rebooted", f"opening {self.port} reset the switchbox "
                                         f"(uptime {info['uptime_ms']} ms, boot line seen: {self.boot_seen})")

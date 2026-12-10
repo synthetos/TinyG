@@ -549,3 +549,11 @@ def test_reboot_is_detected_by_boot_id_even_when_uptime_keeps_counting():
     sb.disconnect()
     sb.connect()
     assert sb.rebooted_between_connections is True and sb.reset_on_connect is False
+
+
+def test_a_held_boot_line_on_native_usb_is_not_a_reset():
+    """The ESP32-S2 firmware sends its boot line when the first host connects after power-on, long after booting."""
+    boot = b'{"event":"boot","seq":1,"api_version":"1.3.0"}\n'
+    assert not connect(FakeBoard(on_open=boot), lines="asserted").reset_on_connect
+    with pytest.raises(SwitchBoxRebooted):
+        connect(FakeBoard(on_open=boot), lines="release-after-open")
