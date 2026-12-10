@@ -31,6 +31,9 @@ jobs:
 
       - uses: astral-sh/setup-uv@v6
 
+      - name: zsh (the night-loop scripts the offline tests source are zsh)
+        run: sudo apt-get install -y --no-install-recommends zsh
+
       - name: HIL harness offline tests
         working-directory: tests/hil
         run: |
