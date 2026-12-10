@@ -1,19 +1,20 @@
 {
- "description": "Which instruments are wired to which board, keyed by the board's serial port. An Atmel-ICE is opened only by serial number: with two attached, 'the first one' can be the other bench's. never_open lists ports that are never a switchbox (tinyg_hil.switchbox refuses them and every bench port).",
+ "description": "Which instruments are wired to which board, keyed by the board's serial port. An Atmel-ICE is opened only by serial number: with two attached, 'the first one' can be the other bench's. never_open lists ports that are never a switchbox (tinyg_hil.switchbox refuses them and every bench port). Ports are the stable /dev/serial/by-id paths on Linux (/dev/cu.usbserial-* on macOS).",
  "never_open": [
-  "/dev/cu.usbserial-OTHER"
+  "/dev/serial/by-id/usb-OTHER_DEVICE-if00-port0"
  ],
  "switchbox": {
-  "port": "/dev/cu.usbserial-SWITCHBOX",
-  "note": "The ESP8266 switchbox when it is not wired to a bench: used only by runs without --port. A bench it is wired to gets its own \"switchbox\": {\"port\": ...} entry instead."
+  "port": "/dev/serial/by-id/usb-Adafruit_Feather_ESP32-S2_XX:XX:XX:XX:XX:XX-if00",
+  "note": "The ESP8266 switchbox when it is not wired to a bench: used only by runs without --port. A bench it is wired to gets its own \"switchbox\": {\"port\": ...} entry instead. \"lines\": DTR/RTS handling; a native-USB Feather ESP32-S2 needs \"asserted\", the ESP8266 box \"release-after-open\" (the default).",
+  "lines": "asserted"
  },
- "/dev/cu.usbserial-BENCH1": {
+ "/dev/serial/by-id/usb-FTDI_FT230X_Basic_UART_BENCH1-if00-port0": {
   "name": "bench-1",
   "ice_serial": "ICE-BENCH1",
   "saleae": null,
   "switchbox": null
  },
- "/dev/cu.usbserial-BENCH2": {
+ "/dev/serial/by-id/usb-FTDI_FT230X_Basic_UART_BENCH2-if00-port0": {
   "name": "bench-2",
   "ice_serial": "ICE-BENCH2",
   "saleae": "SALEAE-BENCH2",
