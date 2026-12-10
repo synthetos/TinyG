@@ -14,12 +14,14 @@ From this directory:
 
 ```
 python3 -I -m unittest discover -s . -t .            # all of them (a few minutes)
-python3 -I -m unittest test_n115_nul_line             # one file
+python3 -I -m unittest discover -s . -t . -p 'test_n115_nul_line.py'    # one file
 python3 -I -m unittest discover -s . -t . -p 'test_e1*.py'
 ```
 
 Needs Python 3.11 or newer, a C compiler with sanitizer support (gcc or clang) and, for the `avr-gcc` tests,
-avr-gcc 7.3.0 on `PATH` (`tools/avr-toolchain/install-apt.sh` on Ubuntu 24.04).
+avr-gcc 7.3.0 on `PATH` (`tools/avr-toolchain/install-apt.sh` on Ubuntu 24.04). A few tests read older firmware
+revisions with `git show` (for example `edge-0.97-final` and `998c02eb`), so run them in a full clone with tags;
+a shallow clone or a source archive fails those tests.
 
 ## How these relate to the board tests
 

@@ -1,6 +1,6 @@
 # Pinned AVR toolchain
 
-Every TinyG release hex, merge gate and bench soak is built with one compiler:
+Since November 2026, TinyG release builds (450.x), merge gates and bench soaks use one compiler:
 
 | Component | Version | Ubuntu 24.04 package |
 |---|---|---|
@@ -10,7 +10,7 @@ Every TinyG release hex, merge gate and bench soak is built with one compiler:
 
 Other compilers, for example a newer Homebrew avr-gcc or a distribution's current package, build working firmware too.
 But it is different firmware: different code, sizes and timing. Bench results only hold for the binary that was
-tested, so build with this toolchain for anything that is flashed for testing or released.
+tested, so build with this toolchain for anything that is flashed for testing or released. (Releases before 450.x were built with Atmel Studio.)
 
 Files:
 - `Dockerfile`: the build container (`tinyg-avr-ci`). It starts from an Ubuntu 24.04 image pinned by digest and installs the exact packages, so rebuilding the image gives the same compiler.
@@ -31,10 +31,10 @@ From the repository root:
 
 ```
 cd firmware/tinyg
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" tinyg-avr-ci make
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" tinyg-avr-ci make -B
 ```
 
-The output is `build/tinyg.hex` and `build/tinyg.elf`. `make lint` and `make clean` run the same way.
+`-B` rebuilds every object: without it, make reuses objects a different compiler left in `build/`. The output is `build/tinyg.hex` and `build/tinyg.elf`. `make lint` and `make clean` run the same way.
 
 ## Flash it with the test harness
 
@@ -64,6 +64,6 @@ sha256sum build/tinyg.hex          # compare with SHA256SUMS on the GitHub relea
 ## Changing the toolchain
 
 The toolchain changes only by maintainer decision. When it does:
-1. Change the versions in `Dockerfile`, `install-apt.sh` and the version check in `.github/workflows/build.yml` in one commit.
+1. Change the versions in `Dockerfile` and `install-apt.sh` (which also holds the CI version check) in one commit.
 2. Rebuild the container on every bench machine.
 3. Run the release checks (bug suite and soaks) on the bench with a hex from the new toolchain before tagging anything built with it.

@@ -33,14 +33,18 @@ Linux (Ubuntu) is the reference bench. macOS works the same way with `/dev/cu.us
 5. **State directory.** The harness keeps flash records, failed-flash guards and avrdude logs in
    `$TINYG_HIL_STATE`. Set it to a persistent directory (not `/tmp`), for example
    `export TINYG_HIL_STATE=$HOME/tinyg-hil-state`.
-6. **Saleae (optional).** Logic 2 must be running with its automation server, for example
-   `Logic-2.x.AppImage --automation` (automation API on port 10430, MCP server at http://127.0.0.1:10530/mcp).
+6. **Saleae (optional).** The harness drives Logic 2 through its MCP server at http://127.0.0.1:10530/mcp. Logic 2.4.50
+   started with `--automation` serves it (and the automation API on port 10430), for example on Linux:
+   `systemd-run --user --unit=logic2 --setenv=DISPLAY=:0 ~/apps/logic2/Logic-2.4.50-linux-x64.AppImage --no-sandbox --automation`.
+   Check with `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:10530/mcp` (any HTTP answer means it is up).
+   The harness can restart a hung Logic 2 by itself only on macOS; on Linux restart the unit
+   (`systemctl --user restart logic2`).
 
 Environment variables:
 
 | Variable | Meaning |
 |---|---|
-| `TINYG_PORT` | the TinyG's serial port, instead of `--port` |
+| `TINYG_PORT` | the TinyG's serial port: the default for pytest's `--port` and the ICE CLI (`python -m tinyg_hil.ice`); `python -m tinyg_hil` commands still need `--port` |
 | `TINYG_OWNER` | your name or agent name, shown to anyone waiting for the board lock |
 | `TINYG_BENCHES` | bench file path (default `~/.config/tinyg-hil/benches.json`) |
 | `TINYG_BUILD_IMAGE` | container image for `flash --build` (use `tinyg-avr-ci`) |
@@ -72,7 +76,7 @@ a passing offline run alone says nothing about the firmware.
 ## Reference
 
 **Safety**
-- The port is never guessed. Pass `--port` or set `TINYG_PORT`.
+- The port is never guessed. Pass `--port` (pytest and the ICE CLI also read `TINYG_PORT`).
 - Anything that could move axes or switch outputs is refused unless `--allow-motion` is given (`tinyg_hil/safety.py`).
 - At session start the harness reads every persisted setting into `.snapshots/`, then switches the response format to `js=1 jv=4 ee=0 ec=0 tv=1 sv=1 qv=0`. At the end it writes back anything that differs.
 
@@ -96,7 +100,7 @@ a passing offline run alone says nothing about the firmware.
 - **Path plots.** For motion tests, `tinyg_hil/gsim.py` simulates where the sent G-code should go, following NIST RS274NGC: lines, IJK/R arcs in G17/G18/G19, units, distance modes and offsets. `paths.py` overlays the positions the board actually reported.
 - `render.py` draws expected (dashed) against board-reported (solid) paths in XY and XZ. It also reports the largest deviation and the end-point error, so a test can assert on the path and not just the endpoint.
 
-**Sharing the board.** Every pytest session and every `python -m tinyg_hil` command takes an exclusive lock on the port (`$TINYG_HIL_STATE/tinyg-hil-<port>.lock`, plus the older `/tmp` lock while old worktrees are still in use). Another user waits up to `--lock-wait` seconds (default 600), then fails with a message naming who holds the board and why. Set `TINYG_OWNER` (for example your name) so the other side knows who is on the board. Ad-hoc scripts that open the port directly bypass the lock; use the harness instead.
+**Sharing the board.** Every pytest session and every `python -m tinyg_hil` command takes an exclusive lock on the port (`$TINYG_HIL_STATE/tinyg-hil-<port>.lock`, plus the older `/tmp` lock while old worktrees are still in use). A pytest session waits up to `--lock-wait` seconds (default 600) for a busy board, then fails with a message naming who holds the board and why. Set `TINYG_OWNER` (for example your name) so the other side knows who is on the board. Ad-hoc scripts that open the port directly bypass the lock; use the harness instead.
 
 **Atmel-ICE (peek/poke).** With the ICE on the PDI header (AVR port), `tinyg_hil/ice.py` attaches to the running firmware.
 - It reads and writes RAM by symbol, including struct members (`mb.buffers_available`, `cm.hold_state`), reads the program counter as `function+offset`, and dumps EEPROM.
