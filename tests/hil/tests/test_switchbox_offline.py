@@ -355,6 +355,17 @@ def test_lines_strategy_comes_from_the_bench_file():
     assert resolve_lines("/dev/other", benches={}) == "release-after-open"
 
 
+
+def test_an_explicit_switchbox_port_uses_its_own_box_strategy():
+    """--switchbox-port selecting another bench's box must not inherit the TinyG bench's strategy."""
+    benches = {"/dev/tgA": {"switchbox": {"port": "/dev/boxA", "lines": "release-after-open"}},
+               "/dev/tgB": {"switchbox": {"port": "/dev/boxB", "lines": "asserted"}}}
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/boxB") == "asserted"
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/boxA") == "release-after-open"
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/unlisted") == "release-after-open"
+    assert resolve_lines(benches={"switchbox": {"port": "/dev/boxT", "lines": "asserted"}}, port="/dev/boxT") == "asserted"
+
+
 def test_cli_uses_the_bench_lines_for_the_port(capsys):
     board = FakeBoard()
     benches = {"/dev/ttyTG": {"switchbox": {"port": "/dev/cu.fake-switchbox", "lines": "asserted"}}}

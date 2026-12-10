@@ -134,18 +134,20 @@ def resolve_port(explicit=None, tinyg_port=None, benches=None):
 
 
 def resolve_lines(tinyg_port=None, benches=None, default="release-after-open", port=None):
-    """The DTR/RTS strategy ("lines") from the bench file's switchbox entry: the one for the TinyG's bench, else
-    the one whose port is `port`, else the top-level entry. A native-USB Feather ESP32-S2 needs "asserted": with
-    DTR low it assumes no host is listening and drops its replies."""
+    """The DTR/RTS strategy ("lines") for the switchbox on `port`, from the bench file. The entry whose port is the
+    selected one wins (so --switchbox-port picks its own box's strategy); without a port, the TinyG bench's entry,
+    then the top-level entry. A native-USB Feather ESP32-S2 needs "asserted": with DTR low it assumes no host is
+    listening and drops its replies."""
     benches = bench_file.load() if benches is None else benches
-    entries = []
-    if tinyg_port and isinstance(benches.get(tinyg_port), dict):
-        entries.append(benches[tinyg_port].get("switchbox"))
+    entries = [v.get("switchbox") for v in benches.values() if isinstance(v, dict)] + [benches.get("switchbox")]
+    entries = [e for e in entries if isinstance(e, dict)]
     if port:
-        entries += [v.get("switchbox") for v in benches.values() if isinstance(v, dict)
-                    and isinstance(v.get("switchbox"), dict) and v["switchbox"].get("port") == port]
-    entries.append(benches.get("switchbox"))
-    for sb in entries:
+        for sb in entries:
+            if sb.get("port") == port and sb.get("lines"):
+                return sb["lines"]
+        return default
+    tg = benches.get(tinyg_port) if tinyg_port else None
+    for sb in ([tg.get("switchbox")] if isinstance(tg, dict) else []) + [benches.get("switchbox")]:
         if isinstance(sb, dict) and sb.get("lines"):
             return sb["lines"]
     return default
