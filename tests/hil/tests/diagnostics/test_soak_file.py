@@ -219,7 +219,7 @@ def test_soak_file(tg, keep, record, request):
         first = (info.get("exceptions") or [None])[0]
         raise AssertionError(f"ALARM during the stream of {os.path.basename(FILE)} ({mode}): {str(first)[:200]}")
     assert all(abs(end[a] - start[a]) <= POS_TOL for a in AXES), f"not back at the start: {start} -> {end}"
-    if STRICT and not info.get("capped"):
+    if STRICT:      # a capped run's errors are all from lines answered before the cap: the flush sends no replies
         refused = info.get("errors") or []
         assert not refused, f"strict file {os.path.basename(FILE)}: {len(refused)} refused line(s), first {refused[:3]}"
     if use_saleae:
