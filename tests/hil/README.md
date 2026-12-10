@@ -49,10 +49,10 @@ uv run python -m tinyg_hil.ice where
 uv run pytest --port ... --ice           # enables tests marked @pytest.mark.ice (fixture: ice)
 ```
 
-**Switchbox (electrical switches).** A Feather HUZZAH ESP8266 wired to the TinyG's limit/homing inputs opens and closes them as a real switch would: open-drain contacts, timed pulses and bounces on the board, ttl auto-release, and an event log with µs timestamps. The box itself (firmware, wiring, API, limits) lives in its own repository, synthetos/tinyg-switchbox. This harness keeps the client (`tinyg_hil/switchbox.py`, with a pinned copy of the API in `tinyg_hil/data/switchbox-openapi.json`), the `switchbox` fixture and the tests that use the box.
+**Switchbox (electrical switches).** A Feather HUZZAH ESP8266 wired to the TinyG's limit/homing inputs opens and closes them as a real switch would: open-drain contacts, timed pulses and bounces on the board, ttl auto-release, and an event log with µs timestamps. The box itself (firmware, wiring, API, limits) lives in its own repository, synthetos/tinyg-switchbox. That repository owns the API definition (`openapi.json`), the box's self-tests and its administration (WiFi, firmware). This harness keeps only a thin client (`tinyg_hil/switchbox.py`: the channel operations TinyG tests need, accepting any switchbox API 1.x), the `switchbox` fixture and the TinyG tests that use the box. The DTR/RTS handling comes from the bench file's switchbox entry (`"lines"`; a native-USB Feather ESP32-S2 needs `"asserted"`).
 
 ```
-uv run pytest tests/test_switchbox.py --switchbox --switchbox-port /dev/cu.usbserial-XXXX   # fixture: switchbox
+uv run pytest tests/diagnostics/test_switchbox_map.py --port $P --switchbox --diagnostics   # fixture: switchbox (port from the bench file)
 uv run python -m tinyg_hil.switchbox info --port /dev/cu.usbserial-XXXX
 ```
 
