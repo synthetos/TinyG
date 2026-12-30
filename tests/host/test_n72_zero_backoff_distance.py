@@ -3,7 +3,8 @@
 A switch edge during homing stops the current move, so a glitch in the zero backoff ended it early and the zero was
 set there (GitHub #37). _homing_axis_set_zero must compare the runtime position with where the backoff started:
 reaching the move's target (either direction, and in degrees for a radius-mode rotary, where the backoff is
-a linear distance) homes; stopping short flushes the held rest of the move and fails with 240.
+a linear distance) homes; stopping short fails with 240, and the error exit flushes the held rest of the move
+exactly once (N118; test_n118_homing_abort_flush checks the real error exit).
 """
 from pathlib import Path
 import subprocess,tempfile,unittest
@@ -32,7 +33,7 @@ static float cm_get_absolute_position(int a,int8_t b){return pos;}
 static void cm_queue_flush(void){flushes++;}
 static void cm_set_axis_jerk(int8_t a,float j){jerk=j;}
 static void sr_request_status_report(int n){}
-static stat_t _homing_error_exit(int8_t a,stat_t s){error=s;return s;}
+static stat_t _homing_error_exit(int8_t a,stat_t s){cm_queue_flush();error=s;return s;}  /* flushes, as the real one does (N118) */
 static stat_t _homing_axis_set_zero(int8_t);
 '''
 class ZeroBackoffDistance(unittest.TestCase):

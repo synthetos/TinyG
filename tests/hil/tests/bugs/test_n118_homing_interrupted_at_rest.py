@@ -17,7 +17,7 @@ import pytest
 
 pytestmark = [pytest.mark.ice, pytest.mark.motion, pytest.mark.resets_board,
               pytest.mark.dialect("d449"), pytest.mark.profile("switches-no"),
-              pytest.mark.bug("N118", on=["d449"])]
+              pytest.mark.bug("N118", on=[])]
 
 SETTINGS = {"xsn": 1, "xsx": 1, "xtn": -2, "xtm": 2, "xsv": 120, "xlv": 60, "xlb": 1, "xzb": 0.2}
 SEARCH_END = -4.0           # search travel is the whole envelope (xtm - xtn) towards the min switch
