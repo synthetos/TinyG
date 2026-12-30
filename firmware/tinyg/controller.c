@@ -530,7 +530,6 @@ static stat_t _normal_idler()
 /*
  * controller_reset_source() 		 - reset source to default input device (see note)
  * controller_set_primary_source() 	 - set current primary input source
- * controller_set_secondary_source() - set current primary input source
  *
  * Note: Once multiple serial devices are supported reset_source() should
  * be expanded to also set the stdout/stderr console device so the prompt
@@ -539,7 +538,6 @@ static stat_t _normal_idler()
 
 void controller_reset_source() { controller_set_primary_source(xio.default_src);}
 void controller_set_primary_source(uint8_t dev) { xio.primary_src = dev;}
-void controller_set_secondary_source(uint8_t dev) { xio.secondary_src = dev;}
 void controller_request_enquiry() { cs.enquiry_requested = true; }	// called from the RX ISR: no printing there (E052)
 
 static stat_t _enquiry_handler()

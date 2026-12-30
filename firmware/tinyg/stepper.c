@@ -1291,7 +1291,6 @@ static void _set_motor_steps_per_unit(nvObj_t *nv)
  * st_set_tr() - set travel per motor revolution
  * st_set_mi() - set motor microsteps
  * st_set_pm() - set motor power mode
- * st_set_pl() - set motor power level
  */
 
 stat_t st_set_sa(nvObj_t *nv)			// motor step angle
@@ -1366,18 +1365,11 @@ stat_t st_set_pm(nvObj_t *nv)			// motor power mode
 }
 
 /*
- * st_set_pl() - set motor power level
  *
  *	Input value may vary from 0.000 to 1.000 The setting is scaled to allowable PWM range.
  *	This function sets both the scaled and dynamic power levels, and applies the
  *	scaled value to the vref.
  */
-stat_t st_set_pl(nvObj_t *nv)	// motor power level
-{
-    (void)nv;
-	return(STAT_OK);
-}
-
 /*
  * st_get_pwr()	- get motor enable power state
  */
@@ -1454,8 +1446,6 @@ static const char msg_units2[] PROGMEM = " deg";
 static const char *const msg_units[] PROGMEM = { msg_units0, msg_units1, msg_units2 };
 #define DEGREE_INDEX 2
 
-static const char fmt_me[] PROGMEM = "motors energized\n";
-static const char fmt_md[] PROGMEM = "motors de-energized\n";
 static const char fmt_mt[] PROGMEM = "[mt]  motor idle timeout%14.2f Sec\n";
 static const char fmt_0ma[] PROGMEM = "[%s%s] m%s map to axis%15d [0=X,1=Y,2=Z...]\n";
 static const char fmt_0sa[] PROGMEM = "[%s%s] m%s step angle%20.3f%s\n";
@@ -1463,13 +1453,9 @@ static const char fmt_0tr[] PROGMEM = "[%s%s] m%s travel per revolution%10.4f%s\
 static const char fmt_0mi[] PROGMEM = "[%s%s] m%s microsteps%16lu [1,2,4,8]\n";
 static const char fmt_0po[] PROGMEM = "[%s%s] m%s polarity%18d [0=normal,1=reverse]\n";
 static const char fmt_0pm[] PROGMEM = "[%s%s] m%s power management%10d [0=disabled,1=always on,2=in cycle,3=when moving]\n";
-static const char fmt_0pl[] PROGMEM = "[%s%s] m%s motor power level%13.3f [0.000=minimum, 1.000=maximum]\n";
 static const char fmt_pwr[] PROGMEM = "Motor %c power enabled state:%2d\n";
 
 void st_print_mt(nvObj_t *nv) { text_print_flt(nv, fmt_mt);}
-void st_print_me(nvObj_t *nv) { text_print_nul(nv, fmt_me);}
-void st_print_md(nvObj_t *nv) { text_print_nul(nv, fmt_md);}
-
 static void _print_motor_ui8(nvObj_t *nv, const char *format)
 {
     char msg[NV_MESSAGE_LEN];
@@ -1491,13 +1477,6 @@ static void _print_motor_flt_units(nvObj_t *nv, const char *format, uint8_t unit
     text_finalize_message(msg);
 }
 
-static void _print_motor_flt(nvObj_t *nv, const char *format)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->group, nv->token, nv->group, nv->value_flt);
-    text_finalize_message(msg);
-}
-
 static void _print_motor_pwr(nvObj_t *nv, const char *format)
 {
     char msg[NV_MESSAGE_LEN];
@@ -1511,7 +1490,6 @@ void st_print_tr(nvObj_t *nv) { _print_motor_flt_units(nv, fmt_0tr, st_motor_is_
 void st_print_mi(nvObj_t *nv) { _print_motor_u32(nv, fmt_0mi);}
 void st_print_po(nvObj_t *nv) { _print_motor_ui8(nv, fmt_0po);}
 void st_print_pm(nvObj_t *nv) { _print_motor_ui8(nv, fmt_0pm);}
-void st_print_pl(nvObj_t *nv) { _print_motor_flt(nv, fmt_0pl);}
 void st_print_pwr(nvObj_t *nv){ _print_motor_pwr(nv, fmt_pwr);}
 
 #endif // __TEXT_MODE

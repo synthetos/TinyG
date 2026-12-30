@@ -1101,7 +1101,6 @@ static const char fmt_spdp[] PROGMEM = "[spdp] spindle direction polarity%2d [0=
 static const char fmt_prbp[] PROGMEM = "[prbp] probe input polarity%8d [0=normally_open,1=normally_closed]\n";
 static const char fmt_os[] PROGMEM = "[os]  optional stop (M1)%11d [0=off,1=on]\n";
 static const char fmt_baud[] PROGMEM = "[baud] USB baud rate%15d [1=9600,2=19200,3=38400,4=57600,5=115200,6=230400]\n";
-static const char fmt_rx[] PROGMEM = "rx:%d\n";
 
 void cfg_print_ec(nvObj_t *nv) { text_print(nv, fmt_ec);}
 void cfg_print_ee(nvObj_t *nv) { text_print(nv, fmt_ee);}
@@ -1112,6 +1111,4 @@ void cfg_print_spdp(nvObj_t *nv) { text_print(nv, fmt_spdp);}
 void cfg_print_prbp(nvObj_t *nv) { text_print(nv, fmt_prbp);}
 void cfg_print_os(nvObj_t *nv) { text_print(nv, fmt_os);}
 void cfg_print_baud(nvObj_t *nv) { text_print(nv, fmt_baud);}
-void cfg_print_rx(nvObj_t *nv) { text_print(nv, fmt_rx);}
-
 #endif // __TEXT_MODE

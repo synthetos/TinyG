@@ -8,7 +8,6 @@ cppcheck cm_coords.c: style: Parameter 'target' can be declared as const array [
 cppcheck cm_coords.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_absolute_origin' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_absolute_origin(float *value, bool *flags)
 cppcheck cm_coords.c: style: The if condition is the same as the previous if condition [duplicateCondition] | if (ready) { _persist_coord_offsets(); }
 cppcheck cm_modal.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_feed_permission' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_feed_permission(float *value, bool *flags)
-cppcheck config.c: portability: Casting between const unsigned long * and float * which have an incompatible binary data representation. [invalidPointerCast] | float *v = (float*)&value;
 cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
 cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
 cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
@@ -19,7 +18,6 @@ cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [co
 cppcheck config.c: style: Parameter 'parent' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_reset_nv_list(char *parent)
 cppcheck config.c: style: The scope of the variable 'c' can be reduced. [variableScope] | char c;
 cppcheck config.c: style: Variable 'parent' can be declared as pointer to const [constVariablePointer] | char *parent = nv->token;				        // token in the parent nv object is the group
-cppcheck config.c: style: Variable 'v' can be declared as pointer to const [constVariablePointer] | float *v = (float*)&value;
 cppcheck config.c: style: Variable 'v' can be declared as pointer to const [constVariablePointer] | uint32_t *v = (uint32_t*)&nv->value_flt;
 cppcheck config.c: warning: Null pointer dereference: nv [ctunullpointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
 cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static stat_t _set_comm_helper(nvObj_t *nv, uint32_t yes, uint32_t no)
@@ -68,10 +66,6 @@ cppcheck test.c: style: Parameter 'nv' can be declared as pointer to const [cons
 cppcheck text_parser.c: style: Comparing expression of type 'signed long' against value -2147483648. Condition is always false. [compareValueOutOfTypeRangeError] | if (errno == ERANGE || value < INT32_MIN || value > INT32_MAX) {
 cppcheck text_parser.c: style: Parameter 'msg' can be declared as pointer to const [constParameterPointer] | void text_finalize_message(char *msg)
 cppcheck text_parser.c: style: Variable 'separators' can be declared as const array [constVariable] | char separators[] = {" =:|\t"};				    // RELAXED: any separator someone might use
-cppcheck util.c: style: Condition 'n<0' is always false [knownConditionTrueFalse] | if (n < 0){
-cppcheck util.c: style: Condition 'n==0' is always false [knownConditionTrueFalse] | } else if(n == 0) {
-cppcheck util.c: style: The scope of the variable 'hold' can be reduced. [variableScope] | char hold = 0;
-cppcheck util.c: style: Variable 'hold' is assigned a value that is never used. [unreadVariable] | char hold = 0;
 cppcheck xio.c: style: Variable 'c' is assigned a value that is never used. [unreadVariable] | char c = NUL;
 cppcheck xio.c: style: Variable 'filled' can be declared as pointer to const [constVariablePointer] | buf_hdr_t *filled = b->used_top;                // a blank line moves used_top: keep the header
 cppcheck xio.c: style: Variable 'limit' can be declared as pointer to const [constVariablePointer] | char *limit = wrapped ? b->used_base->bufp : b->pool_top;

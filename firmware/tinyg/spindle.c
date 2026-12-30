@@ -362,7 +362,6 @@ static void _exec_spindle_control(float *value, bool *flags)
 
 /*
  * cm_set_spindle_speed() 	- queue the S parameter to the planner buffer
- * cm_exec_spindle_speed() 	- execute the S command (called from the planner buffer)
  * _exec_spindle_speed()	- spindle speed callback from planner queue
  */
 stat_t cm_set_spindle_speed(float speed)
@@ -373,11 +372,6 @@ stat_t cm_set_spindle_speed(float speed)
 	float value[AXES] = { speed };
 	mp_queue_command_class(_exec_spindle_speed, value, FLAGS_ONE, FL_CLS_SPINDLE);
 	return (STAT_OK);
-}
-
-void cm_exec_spindle_speed(float speed)
-{
-	cm_set_spindle_speed(speed);
 }
 
 static void _exec_spindle_speed(float *value, bool *flags)

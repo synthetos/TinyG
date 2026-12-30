@@ -107,9 +107,6 @@ extern float vector[AXES]; // vector of axes for passing to subroutines
 #define	copy_vector(d,s) (memcpy(d,s,sizeof(d)))
 
 float get_axis_vector_length(const float a[], const float b[]);
-uint8_t vector_equal(const float a[], const float b[]);
-float *set_vector(float x, float y, float z, float a, float b, float c);
-float *set_vector_by_axis(float value, uint8_t axis);
 
 //*** math utilities ***
 
@@ -121,12 +118,10 @@ float max4(float x1, float x2, float x3, float x4);
 
 //*** string utilities ***
 
-uint8_t isnumber(char c);
 char *str_unescape(char *str);
 char *str_asciify(char *str);
 
 char *strcat_string(char *str, const char *src, size_t capacity);
-char *strcat_string_P(char *str, const char *src);
 char *strcat_literal_P(char *str, const char *src);
 char *strcat_integer(char *str, const uint32_t value);
 char *strcat_signed(char *str, const int32_t value);
@@ -136,8 +131,6 @@ stat_t str2float(const char *str, float *value);
 stat_t str2long(const char *str, uint32_t *value);
 char *pstr2str(const char *pgm_string);
 
-char inttoa(char *str, int n);
-char floattoa(char *buffer, float in, int precision);
 char fntoa(char *str, float n, uint8_t precision);
 
 //*** other utilities ***

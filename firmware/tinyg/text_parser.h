@@ -65,7 +65,6 @@ extern txtSingleton_t txt;
 
     void text_finalize_message(char *str);
 
-	void tx_print(nvObj_t *nv);         // does all formats
 	void tx_print_nul(nvObj_t *nv);
 	void tx_print_str(nvObj_t *nv);
 	void tx_print_int(nvObj_t *nv);

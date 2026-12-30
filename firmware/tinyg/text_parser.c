@@ -278,15 +278,6 @@ void tx_print_str(nvObj_t *nv) { text_print_str(nv, fmt_str);}
 void tx_print_int(nvObj_t *nv) { text_print_int(nv, fmt_int);}
 void tx_print_flt(nvObj_t *nv) { text_print_flt(nv, fmt_flt);}
 
-void tx_print(nvObj_t *nv) {
-    switch ((int8_t)nv->valuetype) {
-        case TYPE_FLOAT:   { text_print_flt(nv, fmt_flt); break;}
-        case TYPE_INTEGER: { text_print_int(nv, fmt_int); break;}
-        case TYPE_STRING:  { text_print_str(nv, fmt_str); break;}
-        //   TYPE_NULL is not needed in this list as it does nothing
-    }
-}
-
 /*
  * Text print primitives using external formats
  *

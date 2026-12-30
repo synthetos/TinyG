@@ -29,6 +29,5 @@
 #define KINEMATICS_H_ONCE
 
 void kn_inverse_kinematics(const float travel[], float steps[]);
-void kn_forward_kinematics(const float steps[], float travel[]);
 
 #endif // End of include Guard: KINEMATICS_H_ONCE

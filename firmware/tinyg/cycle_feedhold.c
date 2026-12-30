@@ -225,20 +225,12 @@ stat_t cm_is_alarmed()
 }
 
 /*
- * cm_halt_all() - stop, spindle and coolant immediately
  * cm_halt_motion() - stop motion immediately. Does not affect spindle, coolant, or other IO
  *
  * Stop motors and reset all system states accordingly.
  * Does not de-energize motors as in some cases the motors must remain energized
  * in order to prevent an axis from crashing.
  */
-
-void cm_halt_all(void)
-{
-    cm_halt_motion();
-//	cm_spindle_off_immediate();
-//	cm_coolant_off_immediate();
-}
 
 void cm_halt_motion(void)
 {
@@ -650,7 +642,6 @@ stat_t cm_feedhold_sequencing_callback()
 /*
  * cm_start_hold() - start a feedhhold by signalling the exec
  * cm_end_hold()   - end a feedhold by returning the system to normal operation
- * cm_has_hold()   - return true if a hold condition exists (or a pending hold request)
  */
 
 static void _stop_outputs(void)
@@ -749,11 +740,6 @@ void cm_end_hold()
     SREG = saved_sreg;
 #endif
     if (status != STAT_OK) { rpt_exception_P(status, PSTR("held move geometry")); }
-}
-
-bool cm_has_hold()
-{
-    return (cm.hold_state != FEEDHOLD_OFF);
 }
 
 /*

@@ -631,11 +631,9 @@ uint8_t cm_get_runtime_busy(void);
 float cm_get_feed_rate(const GCodeState_t *gcode_state);
 
 void cm_set_motion_mode(GCodeState_t *gcode_state, const uint8_t motion_mode);
-void cm_set_tool_number(GCodeState_t *gcode_state, const uint8_t tool);
 void cm_set_absolute_override(const uint8_t absolute_override);
 void cm_set_model_linenum(const uint32_t linenum);
 
-uint8_t cm_get_spindle_mode(const GCodeState_t *gcode_state);
 void cm_set_spindle_mode(GCodeState_t *gcode_state, uint8_t spindle_mode);
 void cm_set_spindle_speed_parameter(GCodeState_t *gcode_state, float speed);
 
@@ -683,7 +681,6 @@ stat_t coolant_get_cof(nvObj_t *nv);                            // flood coolant
 stat_t coolant_get_com(nvObj_t *nv);                            // mist coolant output as driven (readout)
 void cm_clear(void);                                            // raw clear command
 stat_t cm_is_alarmed(void);                                     // return non-zero status if alarm, shutdown or panic
-void cm_halt_all(void);                                         // halt motion, spindle and coolant
 void cm_halt_motion(void);                                      // halt motion (immediate stop) but not spindle & other IO
 stat_t cm_alarm(const stat_t status, const char *msg);          // enter alarm state - preserve Gcode state
 stat_t cm_alarm_P(const stat_t status, const char *msg_P);
@@ -768,7 +765,6 @@ void cm_request_end_queue_flush(void);
 void cm_tx_blocked_callback(void);        // stop actions only, no reporting or input flush
 stat_t cm_feedhold_sequencing_callback(void);					// process feedhold, cycle start and queue flush requests
 
-bool cm_has_hold(void);
 void cm_start_hold(void);
 void cm_end_hold(void);
 

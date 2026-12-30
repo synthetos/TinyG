@@ -788,7 +788,6 @@ valueType cfg_is_type(index_t index)
 
 /* Generic gets()
  *	get_nul()  - get nothing (returns STAT_PARAMETER_CANNOT_BE_READ)
- *  get_str()  - get value from str (no action required)
  *	get_ui8()  - get value as uint8_t
  *	get_u16()  - get value as uint16_t
  *	get_u32()  - get value as uint32_t
@@ -800,12 +799,6 @@ stat_t get_nul(nvObj_t *nv)
 {
 	nv->valuetype = TYPE_NULL;
 	return (STAT_NOOP);
-}
-
-stat_t get_str(nvObj_t *nv)
-{
-    nv->valuetype = TYPE_STRING;
-    return (STAT_OK);
 }
 
 stat_t get_ui8(nvObj_t *nv)
@@ -1407,24 +1400,6 @@ nvObj_t *nv_add_integer(const char *token, const uint32_t value)// add TYPE_INTE
 		}
         _add_object_helper(nv, token, TYPE_INTEGER);
 		nv->value_int = value;
-		return (nv);
-	}
-	return (NULL);
-}
-
-nvObj_t *nv_add_data(const char *token, const uint32_t value)// add TYPE_DATA object to the body
-{
-	nvObj_t *nv = NV_BODY;
-	for (uint8_t i=0; i<NV_BODY_LEN; i++) {
-		if (nv->valuetype != TYPE_EMPTY) {
-			if ((nv = nv_next(nv)) == NULL) {
-    			return (NULL);               // not supposed to find a NULL; here for safety
-			}
-			continue;
-		}
-        _add_object_helper(nv, token, TYPE_DATA);
-		float *v = (float*)&value;
-		nv->value_flt = *v;
 		return (nv);
 	}
 	return (NULL);

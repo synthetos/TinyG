@@ -296,7 +296,6 @@ void mp_end_dwell(void);
 
 // planner functions and helpers
 uint8_t mp_get_planner_buffers_available(void);
-bool mp_planner_is_full(void);
 bool mp_has_runnable_buffer(void);
 bool mp_startup_is_pending(void);
 bool mp_hold_startup(void);
@@ -317,12 +316,10 @@ mpBuf_t * mp_get_run_buffer(void);
 mpBuf_t * mp_peek_run_buffer(void);
 uint8_t mp_free_run_buffer(void);
 
-mpBuf_t * mp_get_first_buffer(void);
 mpBuf_t * mp_get_last_buffer(void);
 
 void mp_unget_write_buffer(void);
 void mp_clear_buffer(mpBuf_t *bf);
-void mp_copy_buffer(mpBuf_t *bf, const mpBuf_t *bp);
 
 // plan_line.c functions
 void mp_zero_segment_velocity(void);
