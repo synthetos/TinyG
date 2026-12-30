@@ -7,7 +7,8 @@ the coordinate restore queued behind the hold never ran. The board stayed at sta
 as its position until a reset (GitHub #326, seen in Run testing for Stop, Pause and a stray switch).
 
 Two ways in, on a small X envelope with software switches (TEST_HOOKS=1, --ice): '!' mid-search, and an edge on the
-X max switch set to homing-only (an enabled switch edge stops the move; limit mode would alarm instead). After the 240,
+X max switch in limit mode (xsx=2: one homing switch per axis; during homing any enabled switch edge only
+stops the move, switch.c, before the normal limit handling). After the 240,
 with no '~' or '%': stat at rest, qr full, hold off, vel 0, X not homed, and the machine position where X stopped
 (the firmware's own step count), not the end of the search.
 """
@@ -19,8 +20,8 @@ pytestmark = [pytest.mark.ice, pytest.mark.motion, pytest.mark.resets_board,
               pytest.mark.dialect("d449"), pytest.mark.profile("switches-no"),
               pytest.mark.bug("N118", on=[])]
 
-SETTINGS = {"xsn": 1, "xsx": 1, "xtn": -2, "xtm": 2, "xsv": 120, "xlv": 60, "xlb": 1, "xzb": 0.2}
-SEARCH_END = -4.0           # search travel is the whole envelope (xtm - xtn) towards the min switch
+SETTINGS = {"xsn": 1, "xsx": 2, "xtn": -2, "xtm": 2, "xsv": 120, "xlv": 60, "xlb": 1, "xzb": 0.2}
+SEARCH_END = -5.0           # search travel: the envelope (xtm - xtn = 4) plus the latch backoff (xlb 1)
 
 
 def _stopped(tg, timeout=3.0):
@@ -58,7 +59,7 @@ def test_interrupted_homing_ends_at_rest(tg, keep, switches, ice, record, interr
         if interrupt == "feedhold":
             tg.send_raw(b"!")
         else:
-            switches.pulse("x", "max", ms=20)          # an enabled switch that is not the homing switch
+            switches.pulse("x", "max", ms=20)          # an enabled limit switch, not the homing switch
         failed = tg.dialect.status("HOMING_CYCLE_FAILED")
         end = time.monotonic() + 5
         errors = []
