@@ -48,7 +48,7 @@ def _split_question(tg, i, timeout=2.0):
 @pytest.mark.motion
 @pytest.mark.persists
 @pytest.mark.dialect("d449")
-@pytest.mark.bug("N117", on=["d449"])
+@pytest.mark.bug("N117", on=[])
 def test_questions_answered_in_hold_with_gcode_waiting(tg, keep, record):
     keep("rxm")
     tg.set("rxm", 1)

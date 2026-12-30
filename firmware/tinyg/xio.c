@@ -899,6 +899,7 @@ static char *_readline_linemode(devflags_t *flags, uint16_t *size)
 	// Resume a partially filled buffer if one exists
 	// NB: xio_gets_usart() can return overflowed lines, these are truncated and terminated
     if ((bufp = _get_filling_buffer()) != NULL) {       // 2. Get a buffer if one is filling
+        buf_hdr_t *filled = b->used_top;                // a blank line moves used_top: keep the header
         status = _readline_source(bufp, min(b->used_top->size, b->requested_size));
     	if (status == XIO_EAGAIN) {
             return(_next_buffer_to_process(flags));     // no more chars to read
@@ -912,6 +913,13 @@ static char *_readline_linemode(devflags_t *flags, uint16_t *size)
             _post_overflow(bufp);                       // truncated: the controller rejects it
     	} else {
             _post_buffer();                             // post your newly filled buffer
+        }
+        // Return a completed control line before starting another buffer above it. Freed from the top
+        // of the used list it gives its slot back; under a newer buffer it would become a fragment,
+        // reclaimed only once the G-code waiting at the base runs - so each question asked in a
+        // feedhold would cost a slot until no input could be read (N117)
+        if ((filled->state == BUFFER_FULL) && (filled->flags & DEV_IS_CTRL) && (*flags & DEV_IS_CTRL)) {
+            return (_next_buffer_to_process(flags));
         }
     }
 
