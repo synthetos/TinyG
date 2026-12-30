@@ -509,6 +509,54 @@ static stat_t _decode_m_word(float value, uint8_t decimals, const char *buf)
     return (status);
 }
 
+// N needs the original digits: float cannot distinguish all uint32_t line numbers.
+// SET_NON_MODAL writes the value and flag, then breaks out of this switch.
+static stat_t _decode_parameter(char letter, float value, const char *word_start, const char *word_end)
+{
+    switch (letter) {
+        case 'T':
+            if (!(value >= 0) || (value > TOOL_SELECT_MAX) || (value != trunc(value))) {
+                return (STAT_T_WORD_IS_INVALID);    // check before narrowing the tool number (E154)
+            }
+            SET_NON_MODAL (tool_select, (uint8_t)value);
+        case 'F':
+            if (!(value >= 0)) { return (STAT_INPUT_LESS_THAN_MIN_VALUE); }
+            SET_NON_MODAL (feed_rate, value);
+        case 'P': SET_NON_MODAL (parameter, value); // dwell time, G10 coordinate select, rotations
+        case 'S':
+            if (!(value >= 0)) { return (STAT_S_WORD_IS_INVALID); }
+            SET_NON_MODAL (spindle_speed, value);
+        case 'X': SET_NON_MODAL (target[AXIS_X], value);
+        case 'Y': SET_NON_MODAL (target[AXIS_Y], value);
+        case 'Z': SET_NON_MODAL (target[AXIS_Z], value);
+        case 'A': SET_NON_MODAL (target[AXIS_A], value);
+        case 'B': SET_NON_MODAL (target[AXIS_B], value);
+        case 'C': SET_NON_MODAL (target[AXIS_C], value);
+        // U, V and W are reserved.
+        case 'I': SET_NON_MODAL (arc_offset[0], value);
+        case 'J': SET_NON_MODAL (arc_offset[1], value);
+        case 'K': SET_NON_MODAL (arc_offset[2], value);
+        case 'L':
+            if (!(value >= 0) || (value > UINT8_MAX) || (value != trunc(value))) {
+                return (STAT_L_WORD_IS_INVALID);    // reject truncation and wraparound (E160)
+            }
+            SET_NON_MODAL (L_word, value);
+        case 'R': SET_NON_MODAL (arc_radius, value);
+        case 'N': {
+            uint32_t line = 0;
+            for (const char *p = word_start + 1; p < word_end; p++) {
+                if (!isdigit(*p)) { return (STAT_GCODE_GENERIC_INPUT_ERROR); }
+                uint8_t digit = *p - '0';
+                if (line > (UINT32_MAX - digit) / 10) { return (STAT_GCODE_GENERIC_INPUT_ERROR); }
+                line = line * 10 + digit;
+            }
+            SET_NON_MODAL (linenum, line);
+        }
+        default: return (STAT_GCODE_COMMAND_UNSUPPORTED); // block error, not an alarm (E042)
+    }
+    return (STAT_OK);
+}
+
 /*
  * _parse_gcode_block() - parses one line of NULL terminated G-Code.
  *
@@ -544,44 +592,11 @@ static stat_t _parse_gcode_block(char *buf)
             if (words_seen & word) { repeated_word = true; }
             words_seen |= word;
         }
-		switch(letter) {
-			case 'G': status = _decode_g_word(value, decimals, &g80_on_line); break;
-			case 'M': status = _decode_m_word(value, decimals, buf); break;
-
-			case 'T': if (!(value >= 0) || (value > TOOL_SELECT_MAX) || (value != trunc(value))) { status = STAT_T_WORD_IS_INVALID; break; }	// T40 was tool 8, T256 tool 0 (E154)
-					  SET_NON_MODAL (tool_select, (uint8_t)value);
-			case 'F': if (!(value >= 0)) { status = STAT_INPUT_LESS_THAN_MIN_VALUE; break; }	// negative F is an error (NIST 3.7) (E154)
-					  SET_NON_MODAL (feed_rate, value);
-			case 'P': SET_NON_MODAL (parameter, value);				// used for dwell time, G10 coord select, rotations
-			case 'S': if (!(value >= 0)) { status = STAT_S_WORD_IS_INVALID; break; }		// negative S is an error (NIST 3.7) (E154)
-					  SET_NON_MODAL (spindle_speed, value);
-			case 'X': SET_NON_MODAL (target[AXIS_X], value);
-			case 'Y': SET_NON_MODAL (target[AXIS_Y], value);
-			case 'Z': SET_NON_MODAL (target[AXIS_Z], value);
-			case 'A': SET_NON_MODAL (target[AXIS_A], value);
-			case 'B': SET_NON_MODAL (target[AXIS_B], value);
-			case 'C': SET_NON_MODAL (target[AXIS_C], value);
-		//	case 'U': SET_NON_MODAL (target[AXIS_U], value);		// reserved
-		//	case 'V': SET_NON_MODAL (target[AXIS_V], value);		// reserved
-		//	case 'W': SET_NON_MODAL (target[AXIS_W], value);		// reserved
-			case 'I': SET_NON_MODAL (arc_offset[0], value);
-			case 'J': SET_NON_MODAL (arc_offset[1], value);
-			case 'K': SET_NON_MODAL (arc_offset[2], value);
-            case 'L': if (!(value >= 0) || (value > UINT8_MAX) || (value != trunc(value))) { status = STAT_L_WORD_IS_INVALID; break; }	// L258, L2.5 were L2 (E160)
-                      SET_NON_MODAL (L_word, value);
-			case 'R': SET_NON_MODAL (arc_radius, value);
-            case 'N': {
-                uint32_t line = 0;
-                for (char *p = word_start + 1; p < pstr; p++) {
-                    if (!isdigit(*p)) { return (STAT_GCODE_GENERIC_INPUT_ERROR); }
-                    uint8_t digit = *p - '0';
-                    if (line > (UINT32_MAX - digit) / 10) { return (STAT_GCODE_GENERIC_INPUT_ERROR); }
-                    line = line * 10 + digit;
-                }
-                SET_NON_MODAL (linenum, line);
-            }
-    	    default: return (STAT_GCODE_COMMAND_UNSUPPORTED);	// an error for this block, not an alarm (E042)
-		}
+        switch (letter) {
+            case 'G': status = _decode_g_word(value, decimals, &g80_on_line); break;
+            case 'M': status = _decode_m_word(value, decimals, buf); break;
+            default: status = _decode_parameter(letter, value, word_start, pstr); break;
+        }
 		if(status != STAT_OK) break;
 		word_start = pstr;
 	}

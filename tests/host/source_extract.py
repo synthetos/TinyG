@@ -77,5 +77,5 @@ def stepper_source(firmware, **read_options):
 
 def gcode_decoders(source):
     """Include the word decoders when testing firmware after the G/M split."""
-    return [name for name in ('_decode_g_word', '_decode_m_word')
+    return [name for name in ('_decode_g_word', '_decode_m_word', '_decode_parameter')
             if 'static stat_t ' + name + '(' in source]

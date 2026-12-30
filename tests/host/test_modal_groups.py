@@ -85,6 +85,16 @@ int main(void) {
     expect("G80M7G0X1", C, STAT_OK);  assert(cm.gn.motion_mode == T && cm.gn.mist_coolant);
     expect("G80M7G80", T, V);
     expect("G80X1X2", T, STAT_GCODE_AXIS_CANNOT_BE_PRESENT);
+    /* The N word uses the original digit span even after another word. */
+    expect("G1N16777217X0", T, STAT_OK);  assert(cm.gn.linenum == 16777217UL && cm.gf.target[AXIS_X]);
+    expect("N4294967295G0", T, STAT_OK);  assert(cm.gn.linenum == UINT32_MAX);
+    expect("N4294967296G0", T, STAT_GCODE_GENERIC_INPUT_ERROR);
+    expect("N1.0G0", T, STAT_GCODE_GENERIC_INPUT_ERROR);
+    expect("X1M7X2", T, STAT_GCODE_GENERIC_INPUT_ERROR);
+    expect("F1F-1", T, STAT_INPUT_LESS_THAN_MIN_VALUE);
+    expect("G1L256", T, STAT_L_WORD_IS_INVALID);
+    expect("T1.5", T, STAT_T_WORD_IS_INVALID);
+    expect("S-1", T, STAT_S_WORD_IS_INVALID);
     /* M400 checks the full block, even when the scanner has consumed a prefix. */
     expect("N123M400", T, STAT_OK);  assert(cm.gn.next_action == NEXT_ACTION_WAIT_FOR_COMPLETION);
     expect("G90M400", T, STAT_COMMAND_NOT_ACCEPTED);
