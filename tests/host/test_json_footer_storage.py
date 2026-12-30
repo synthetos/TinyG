@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 
 class JsonFooterStorage(unittest.TestCase):
     def test_footer_survives_exhausted_shared_storage(self):
-        source=(ROOT/'firmware/tinyg/json_parser.c').read_text()
+        source=(ROOT/'firmware/tinyg/json_serialize.c').read_text()
         code=r'''
 #include <assert.h>
 #include <stdbool.h>

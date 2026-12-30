@@ -87,6 +87,7 @@ $(BUILDDIR)/tinyg.hex: $(BUILDDIR)/tinyg.elf
 # Qualify parse-bound throughput when changing these compiler settings.
 $(BUILDDIR)/config.o $(BUILDDIR)/json_parser.o $(BUILDDIR)/gcode_parser.o: CFLAGS += -Os
 $(BUILDDIR)/config_nvm.o $(BUILDDIR)/nv_list.o: CFLAGS += -Os
+$(BUILDDIR)/json_serialize.o: CFLAGS += -Os
 
 $(BUILDDIR)/%.o: %.c Makefile
 	@mkdir -p $(dir $@)
