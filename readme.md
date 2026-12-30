@@ -18,6 +18,12 @@
 
 **Found a bug?** Please open an issue at https://github.com/synthetos/TinyG/issues. Include the build number (`{fb:n}`), your settings (`$$`), the G-code or commands that trigger it, and what you expected.
 
+**Building and testing.**
+* Build: `cd firmware/tinyg && make` builds `build/tinyg.hex`. Releases and every tested build use one pinned compiler (avr-gcc 7.3.0) in a container; see [tools/avr-toolchain](tools/avr-toolchain/README.md).
+* Desktop tests of the C code: [tests/host](tests/host/README.md).
+* Tests on a real board over USB (with optional Atmel-ICE, logic analyzer and switchbox): [tests/hil](tests/hil/README.md).
+* CI runs the host tests and the harness's hardware-free tests on every push, then builds; tagged releases are published from that build.
+
 ---
 
 ![TinyG v7 Board](http://farm9.staticflickr.com/8186/8436183471_6b3708cd0d_c.jpg)

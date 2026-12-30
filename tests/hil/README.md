@@ -1,17 +1,82 @@
 # TinyG hardware-in-the-loop tests
 
-pytest suite that drives a real TinyG over its USB serial port. It speaks both the 440.x (master) and 449.x (edge-0.97) protocols.
+pytest suite that drives a real TinyG over its USB serial port, optionally with an Atmel-ICE on the PDI header, a
+Saleae logic analyzer and the switchbox. It speaks both the 440.x (master) and 449.x/450.x (edge) protocols.
+Hardware-free parts of the suite (the "offline" tests) run anywhere, including CI.
+
+Related: [firmware host tests](../host/README.md) (desktop tests of the C code) and the
+[pinned AVR toolchain](../../tools/avr-toolchain/README.md) (the compiler every tested and released build uses).
+
+## Set up a bench machine
+
+Linux (Ubuntu) is the reference bench. macOS works the same way with `/dev/cu.usbserial-*` ports.
+
+1. **Python and uv.** Install [uv](https://docs.astral.sh/uv/), then `cd tests/hil && uv sync`. Run `uv sync` again
+   after switching branches. `uv sync --extra mso` adds numpy for the MSO analysis tests; `--extra evidence` adds
+   matplotlib for evidence plots.
+2. **Device access (Linux).** Add yourself to `dialout` (serial ports) and `plugdev`, and give `plugdev` the
+   Atmel-ICE (USB `03eb:2141`) and Saleae (`0925:3881`, `21a9:*`) with udev rules, for example in
+   `/etc/udev/rules.d/60-tinyg-bench.rules`:
+   ```
+   SUBSYSTEM=="usb", ATTR{idVendor}=="03eb", ATTR{idProduct}=="2141", MODE="0660", GROUP="plugdev"
+   KERNEL=="hidraw*", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2141", MODE="0660", GROUP="plugdev"
+   SUBSYSTEM=="usb", ATTR{idVendor}=="0925", ATTR{idProduct}=="3881", MODE="0660", GROUP="plugdev"
+   SUBSYSTEM=="usb", ATTR{idVendor}=="21a9", MODE="0660", GROUP="plugdev"
+   ```
+   Then `sudo udevadm control --reload && sudo udevadm trigger`, and log in again for the groups.
+3. **Firmware toolchain.** Build the `tinyg-avr-ci` container ([how](../../tools/avr-toolchain/README.md)) and
+   `export TINYG_BUILD_IMAGE=tinyg-avr-ci`, so `flash --build` uses the pinned compiler.
+4. **Bench file.** Describe the bench in `~/.config/tinyg-hil/benches.json` (or `$TINYG_BENCHES`); copy
+   `config/benches.json` as a template. It is keyed by the TinyG's serial port and names the ICE serial number,
+   the Saleae device ID and its channel map, and the switchbox. On Linux use the stable `/dev/serial/by-id/...`
+   paths, never `/dev/ttyUSB0`, which change with plug order. `ls -l /dev/serial/by-id/` lists them.
+5. **State directory.** The harness keeps flash records, failed-flash guards and avrdude logs in
+   `$TINYG_HIL_STATE`. Set it to a persistent directory (not `/tmp`), for example
+   `export TINYG_HIL_STATE=$HOME/tinyg-hil-state`.
+6. **Saleae (optional).** The harness drives Logic 2 through its MCP server at http://127.0.0.1:10530/mcp. Logic 2.4.50
+   started with `--automation` serves it (and the automation API on port 10430), for example on Linux:
+   `systemd-run --user --unit=logic2 --setenv=DISPLAY=:0 ~/apps/logic2/Logic-2.4.50-linux-x64.AppImage --no-sandbox --automation`.
+   Check with `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:10530/mcp` (any HTTP answer means it is up).
+   The harness can restart a hung Logic 2 by itself only on macOS; on Linux restart the unit
+   (`systemctl --user restart logic2`).
+
+Environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `TINYG_PORT` | the TinyG's serial port: the default for pytest's `--port` and the ICE CLI (`python -m tinyg_hil.ice`); `python -m tinyg_hil` commands still need `--port` |
+| `TINYG_OWNER` | your name or agent name, shown to anyone waiting for the board lock |
+| `TINYG_BENCHES` | bench file path (default `~/.config/tinyg-hil/benches.json`) |
+| `TINYG_BUILD_IMAGE` | container image for `flash --build` (use `tinyg-avr-ci`) |
+| `TINYG_HIL_STATE` | persistent harness state directory |
+| `TINYG_SWITCHBOX_PORT` | switchbox port, instead of `--switchbox-port` or the bench file |
+
+## Run
 
 ```
 cd tests/hil
-uv run pytest --port /dev/cu.usbserial-XXXX                 # offline self-tests + hardware tests
-uv run pytest tests/test_harness_offline.py                 # no board needed
-uv run python -m tinyg_hil info --port /dev/cu.usbserial-XXXX
-uv run python -m tinyg_hil flash --port ... --build ../..   # build this checkout, flash via xboot, keep settings
+P=/dev/serial/by-id/usb-FTDI_FT230X_Basic_UART_XXXXXXXX-if00-port0
+uv run pytest tests/test_harness_offline.py tests/test_*_offline.py      # no board needed (CI runs these)
+uv run python -m tinyg_hil info --port $P                                 # identity and protocol of the board
+uv run python -m tinyg_hil flash --port $P --build ../..                  # build this checkout, flash, keep settings
+uv run pytest --port $P                                                   # offline tests + hardware tests that do not move
+uv run pytest tests/bugs --port $P --allow-motion                         # bug tests, including motion
+uv run pytest --port $P --list-configs                                    # the settings each test would run under
 ```
 
+Opt-in flags: `--allow-motion` (moves axes, switches outputs), `--ice` (Atmel-ICE tests), `--diagnostics`
+(investigation tests that record observations), `--streaming` (whole-file streaming, minutes each),
+`--large-travel` (needs about 110 mm of free X/Y travel), `--switchbox`, `--allow-destructive` (flashing, `$defa`).
+`--runs-dir D` chooses where run records go; `--profile NAME` and `--matrix NAME` apply settings from `config/`.
+`uv run pytest --help` lists them all under "tinyg".
+
+Before a firmware fix merges it must pass the bug suite and soaks on the bench with a hex from the pinned toolchain;
+a passing offline run alone says nothing about the firmware.
+
+## Reference
+
 **Safety**
-- The port is never guessed. Pass `--port` or set `TINYG_PORT`.
+- The port is never guessed. Pass `--port` (pytest and the ICE CLI also read `TINYG_PORT`).
 - Anything that could move axes or switch outputs is refused unless `--allow-motion` is given (`tinyg_hil/safety.py`).
 - At session start the harness reads every persisted setting into `.snapshots/`, then switches the response format to `js=1 jv=4 ee=0 ec=0 tv=1 sv=1 qv=0`. At the end it writes back anything that differs.
 
@@ -35,7 +100,7 @@ uv run python -m tinyg_hil flash --port ... --build ../..   # build this checkou
 - **Path plots.** For motion tests, `tinyg_hil/gsim.py` simulates where the sent G-code should go, following NIST RS274NGC: lines, IJK/R arcs in G17/G18/G19, units, distance modes and offsets. `paths.py` overlays the positions the board actually reported.
 - `render.py` draws expected (dashed) against board-reported (solid) paths in XY and XZ. It also reports the largest deviation and the end-point error, so a test can assert on the path and not just the endpoint.
 
-**Sharing the board.** Every pytest session and every `python -m tinyg_hil` command takes an exclusive lock on the port (`/tmp/tinyg-hil-<port>.lock`). Another user waits up to `--lock-wait` seconds (default 600), then fails with a message naming who holds the board and why. Set `TINYG_OWNER` (for example your name) so the other side knows who is on the board. Ad-hoc scripts that open the port directly bypass the lock; use the harness instead.
+**Sharing the board.** Every pytest session and every `python -m tinyg_hil` command takes an exclusive lock on the port (`$TINYG_HIL_STATE/tinyg-hil-<port>.lock`, plus the older `/tmp` lock while old worktrees are still in use). A pytest session waits up to `--lock-wait` seconds (default 600) for a busy board, then fails with a message naming who holds the board and why. Set `TINYG_OWNER` (for example your name) so the other side knows who is on the board. Ad-hoc scripts that open the port directly bypass the lock; use the harness instead.
 
 **Atmel-ICE (peek/poke).** With the ICE on the PDI header (AVR port), `tinyg_hil/ice.py` attaches to the running firmware.
 - It reads and writes RAM by symbol, including struct members (`mb.buffers_available`, `cm.hold_state`), reads the program counter as `function+offset`, and dumps EEPROM.
@@ -48,6 +113,13 @@ uv run python -m tinyg_hil.ice watch cm.hold_state mb.buffers_available --interv
 uv run python -m tinyg_hil.ice where
 uv run pytest --port ... --ice           # enables tests marked @pytest.mark.ice (fixture: ice)
 ```
+
+**Saleae logic analyzer.** For timing claims (stop distance, pulse width, latency) a capture is the evidence;
+ICE peeks and serial samples only prove logic. The bench file maps channels to signals (`saleae_channels`) and lists
+channels not to use (`saleae_faulty_channels`). Tests capture through `tinyg_hil.saleae.Capture(...)` with
+`save_as=` so the `.sal` file and its edge list land in the run record; `uv run python -m tinyg_hil evidence
+promote-timing ...` turns a run into stored evidence under `evidence/`. `tests/diagnostics/test_saleae_wiring.py`
+checks that the channel map matches the wiring.
 
 **Switchbox (electrical switches).** A Feather HUZZAH ESP8266 wired to the TinyG's limit/homing inputs opens and closes them as a real switch would: open-drain contacts, timed pulses and bounces on the board, ttl auto-release, and an event log with µs timestamps. The box itself (firmware, wiring, API, limits) lives in its own repository, synthetos/tinyg-switchbox. That repository owns the API definition (`openapi.json`), the box's self-tests and its administration (WiFi, firmware). This harness keeps only a thin client (`tinyg_hil/switchbox.py`: the channel operations TinyG tests need, accepting any switchbox API 1.x), the `switchbox` fixture and the TinyG tests that use the box. The DTR/RTS handling comes from the bench file's switchbox entry (`"lines"`; a native-USB Feather ESP32-S2 needs `"asserted"`).
 
