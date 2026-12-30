@@ -45,27 +45,6 @@
 #include "xmega/xmega_interrupts.h"
 #endif // __AVR
 
-#ifdef __ARM
-#include "MotateTimers.h"
-using Motate::delay;
-
-#ifdef __cplusplus
-extern "C"{
-#endif // __cplusplus
-
-void _init() __attribute__ ((weak));
-void _init() {;}
-
-void __libc_init_array(void);
-
-#ifdef __cplusplus
-}
-#endif // __cplusplus
-/************************** to here ***************************/
-
-void* __dso_handle = nullptr;
-
-#endif // __ARM
 
 /******************** System Globals *************************/
 
@@ -77,28 +56,6 @@ static char _status_msg[STATUS_MSG_LEN];
 
 /******************** Application Code ************************/
 
-#ifdef __ARM
-const Motate::USBSettings_t Motate::USBSettings = {
-	/*gVendorID         = */ 0x1d50,
-	/*gProductID        = */ 0x606d,
-	/*gProductVersion   = */ TINYG_FIRMWARE_VERSION,
-	/*gAttributes       = */ kUSBConfigAttributeSelfPowered,
-	/*gPowerConsumption = */ 500
-};
-	/*gProductVersion   = */ //0.1,
-
-Motate::USBDevice< Motate::USBCDC > usb;
-//Motate::USBDevice< Motate::USBCDC, Motate::USBCDC > usb;
-
-typeof usb._mixin_0_type::Serial &SerialUSB = usb._mixin_0_type::Serial;
-//typeof usb._mixin_1_type::Serial &SerialUSB1 = usb._mixin_1_type::Serial;
-
-MOTATE_SET_USB_VENDOR_STRING( {'S' ,'y', 'n', 't', 'h', 'e', 't', 'o', 's'} )
-MOTATE_SET_USB_PRODUCT_STRING( {'T', 'i', 'n', 'y', 'G', ' ', 'v', '2'} )
-MOTATE_SET_USB_SERIAL_NUMBER_STRING( {'0','0','1'} )
-
-Motate::SPI<kSocket4_SPISlaveSelectPinNumber> spi;
-#endif
 
 /*
  * _system_init()
@@ -106,18 +63,6 @@ Motate::SPI<kSocket4_SPISlaveSelectPinNumber> spi;
 
 void _system_init(void)
 {
-#ifdef __ARM
-	SystemInit();
-
-	// Disable watchdog
-	WDT->WDT_MR = WDT_MR_WDDIS;
-
-	// Initialize C library
-	__libc_init_array();
-
-	usb.attach();					// USB setup
-	delay(1000);
-#endif
 }
 
 /*
@@ -213,9 +158,6 @@ int main(void)
 
 char *get_status_message(stat_t status)
 {
-#ifdef __ARM
-    return (&stat_msg[status]); // simple
-#endif
 #ifdef __AVR    // not so simple
     strncpy_P(_status_msg, (char *)pgm_read_word(&stat_msg[status]), STATUS_MSG_LEN);
     return (_status_msg);

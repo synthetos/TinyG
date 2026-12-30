@@ -118,18 +118,6 @@ ISR(PWM2_ISR_vect)
 }
 #endif // __AVR
 
-#ifdef __ARM
-MOTATE_TIMER_INTERRUPT
-ISR(PWM1_ISR_vect)
-{
-	return;
-}
-
-ISR(PWM2_ISR_vect)
-{
-	return;
-}
-#endif // __ARM
 
 /*
  * pwm_set_freq() - set PWM channel frequency
@@ -182,10 +170,6 @@ stat_t pwm_set_freq(uint8_t chan, float freq)
         (divider == 2) ? TC_CLKSEL_DIV2_gc : (divider == 4) ? TC_CLKSEL_DIV4_gc :
         (divider == 8) ? TC_CLKSEL_DIV8_gc : TC_CLKSEL_DIV64_gc;
 #endif
-#ifdef __ARM
-    if (chan == PWM_1) { spindle_pwm_pin.setFrequency(freq); }
-    else if (chan == PWM_2) { secondary_pwm_pin.setFrequency(freq); }
-#endif
     return (STAT_OK);
 }
 
@@ -233,10 +217,6 @@ void pwm_apply_duty(uint8_t chan, const pwmDuty_t *d)
         timer->CCB = d->compare;
         timer->CTRLB |= ((chan == PWM_1) ? PWM1_CTRLB : PWM2_CTRLB) & TC0_CCBEN_bm;
     }
-#endif
-#ifdef __ARM
-    if (chan == PWM_1) spindle_pwm_pin = d->duty;
-    else if (chan == PWM_2) secondary_pwm_pin = d->duty;
 #endif
 }
 stat_t pwm_set_duty(uint8_t chan, float duty)

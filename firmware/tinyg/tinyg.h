@@ -69,9 +69,6 @@
 #define __DIAGNOSTIC_PARAMETERS				// enables system diagnostic parameters (_xxN) in config_app
 //#define __CANNED_STARTUP					// run any canned startup moves
 
-#ifdef __ARM
-#include "MotatePins.h"
-#endif
 
 /******************************************************************************
  ***** TINYG APPLICATION DEFINITIONS ******************************************
@@ -128,8 +125,6 @@ typedef enum {
  ************************************************************************************/
 #undef __AVR
 #define __AVR
-//#undef __ARM
-//#define __ARM
 
 /*********************
  * AVR Compatibility *
@@ -164,49 +159,6 @@ typedef enum {
 /*********************
  * ARM Compatibility *
  *********************/
-#ifdef __ARM
-								// Use macros to fake out AVR's PROGMEM and other AVRisms.
-#define PROGMEM					// ignore PROGMEM declarations in ARM/GCC++
-#define PSTR (const char *)		// AVR macro is: PSTR(s) ((const PROGMEM char *)(s))
-
-													// gets rely on nv->index having been set
-#define GET_TOKEN_BYTE(i,a) (char)cfgArray[i].a	    // get token byte value from cfgArray
-#define GET_TABLE_WORD(a)  cfgArray[nv->index].a	// get word value from cfgArray
-#define GET_TABLE_FLOAT(a) cfgArray[nv->index].a	// get FP value from cfgArray
-
-//#define GET_TOKEN_STRING(i,a) cfgArray[(index_t)i].a
-//#define GET_TOKEN_STRING(i,a) (char)cfgArray[i].token)// populate the token string given the index
-
-#define GET_TEXT_ITEM(b,a) b[a]						// get text from an array of strings in flash
-#define GET_UNITS(a) msg_units[cm_get_units_mode(a)]
-
-// IO settings
-#define DEV_STDIN 0				// STDIO defaults - stdio is not yet used in the ARM version
-#define DEV_STDOUT 0
-#define DEV_STDERR 0
-
-/* String compatibility
- *
- * AVR GCC has "_P" variants that take PROGMEM strings as args.
- * On the ARM/GCC++ the _P functions are just aliases of the non-P variants.
- *
- * Note that we have to be sure to cast non char variables to char types when used
- * with standard functions. We must maintain const when it's required as well.
- *
- *      Example: char *ret = strcpy((char *)d, (const char *)s);
- *      The compiler will be your guide when you get it wrong. :)
- *
- * Avoid redefining global defines if possible The following inline jump functions are better.
- */
-inline char* strcpy_P(char* d, const char* s) { return (char *)strcpy((char *)d, (const char *)s); }
-inline char* strncpy_P(char* d, const char* s, size_t l) { return (char *)strncpy((char *)d, (const char *)s, l); }
-
-// These we'll allow for the sake of not having to pass the variadic variables...
-#define printf_P printf
-#define fprintf_P fprintf
-#define sprintf_P sprintf
-
-#endif // __ARM
 
 /******************************************************************************
  ***** STATUS CODE DEFINITIONS ************************************************

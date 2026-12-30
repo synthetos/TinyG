@@ -295,9 +295,6 @@ char *pstr2str(const char *pgm_string)
 	strncpy_P(text_item, pgm_string, TEXT_ITEM_LEN);
 	return (text_item);
 #endif
-#ifdef __ARM
-	return ((char *)pgm_string);
-#endif
 }
 
 /*
@@ -355,11 +352,6 @@ char *strcat_literal_P(char *str, const char *src)
 {
 #ifdef __AVR
     strcpy_P(str, src);
-    while (*str++ != 0);
-    return (--str);
-#endif
-#ifdef __ARM
-    strcpy(str, src);
     while (*str++ != 0);
     return (--str);
 #endif
@@ -452,12 +444,6 @@ uint32_t SysTickTimer_getValue()
 }
 #endif // __AVR
 
-#ifdef __ARM
-uint32_t SysTickTimer_getValue()
-{
-	return (SysTickTimer.getValue());
-}
-#endif // __ARM
 
 /***********************************************
  **** Very Fast Number to ASCII Conversions ****

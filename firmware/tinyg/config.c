@@ -630,12 +630,6 @@ void config_init()
 	nvObj_t *nv = nv_reset_nv_list(NUL);
 	config_init_assertions();
 
-#ifdef __ARM
-// The following code is offered until persistence is implemented.
-// Then you can use the AVR code (or something like it)
-	cfg.comm_mode = JSON_MODE;					// initial value until EEPROM is read
-	_set_defa(nv);
-#endif
 #ifdef __AVR
 	cm_set_units_mode(MILLIMETERS);				// must do inits in millimeter mode
 	nv->index = 0;								// this will read the first record in NVM

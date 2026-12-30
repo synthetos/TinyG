@@ -76,13 +76,6 @@ stat_t read_persistent_value(nvObj_t *nv)
 }
 #endif // __AVR
 
-#ifdef __ARM
-stat_t read_persistent_value(nvObj_t *nv)
-{
-	nv->value_int = 0;
-	return (STAT_OK);
-}
-#endif // __ARM
 
 #ifdef __AVR
 stat_t write_persistent_value(nvObj_t *nv)
@@ -102,15 +95,6 @@ stat_t write_persistent_value(nvObj_t *nv)
 }
 #endif // __AVR
 
-#ifdef __ARM
-stat_t write_persistent_value(nvObj_t *nv)
-{
-	if (cm.cycle_state != CYCLE_OFF) {
-        return(rpt_exception(STAT_COMMAND_NOT_ACCEPTED));	// can't write when machine is moving
-    }
-	return (STAT_OK);
-}
-#endif // __ARM
 
 /*
  * write_persistent_byte() - write one byte of a record, for records whose writes must not tear (N92)
@@ -124,6 +108,3 @@ void write_persistent_byte(index_t index, uint8_t offset, uint8_t value)
 }
 #endif // __AVR
 
-#ifdef __ARM
-void write_persistent_byte(index_t index, uint8_t offset, uint8_t value) {}
-#endif // __ARM

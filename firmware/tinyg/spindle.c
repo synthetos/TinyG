@@ -350,17 +350,6 @@ static void _exec_spindle_control(float *value, bool *flags)
     if (on == spindle_cfg.enable_polarity) { gpio_set_bit_on(SPINDLE_BIT); }
     else                                  { gpio_set_bit_off(SPINDLE_BIT); }
 #endif // __AVR
-#ifdef __ARM
-	if (spindle_mode == SPINDLE_CW) {
-		spindle_enable_pin.set();
-		spindle_dir_pin.clear();
-	} else if (spindle_mode == SPINDLE_CCW) {
-		spindle_enable_pin.set();
-		spindle_dir_pin.set();
-	} else {
-		spindle_enable_pin.clear();	// failsafe: any error causes stop
-	}
-#endif // __ARM
 
 	// PWM spindle control
 	_spindle_update(spindle_mode);
