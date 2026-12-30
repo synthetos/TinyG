@@ -1,0 +1,124 @@
+cppcheck cm_config.c: style: Parameter 'message' can be declared as pointer to const [constParameterPointer] | void cm_message(char *message)
+cppcheck cm_config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t cm_run_home(nvObj_t *nv)
+cppcheck cm_config.c: style: Variable 'axes' can be declared as const array [constVariable] | char axes[] = {"xyzabc"};
+cppcheck cm_config.c: style: Variable 'axis_char' can be declared as const array [constVariable] | char axis_char[] = "XYZABC";
+cppcheck cm_config.c: style: Variable 'ptr' can be declared as pointer to const [constVariablePointer] | char *ptr;
+cppcheck cm_coords.c: style: Parameter 'flags' can be declared as pointer to const. However it seems that '_exec_absolute_origin' is a callback function, if 'flags' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_absolute_origin(float *value, bool *flags)
+cppcheck cm_coords.c: style: Parameter 'target' can be declared as const array [constParameter] | stat_t cm_test_soft_limits(float target[])
+cppcheck cm_coords.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_absolute_origin' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_absolute_origin(float *value, bool *flags)
+cppcheck cm_coords.c: style: The if condition is the same as the previous if condition [duplicateCondition] | if (ready) { _persist_coord_offsets(); }
+cppcheck cm_modal.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_feed_permission' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_feed_permission(float *value, bool *flags)
+cppcheck config.c: portability: Casting between const unsigned long * and float * which have an incompatible binary data representation. [invalidPointerCast] | float *v = (float*)&value;
+cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
+cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_prev(nvObj_t *nv) { return (nv->pv); }
+cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_current(nvObj_t *nv)
+cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_legacy(nvObj_t *nv)
+cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_master(nvObj_t *nv)
+cppcheck config.c: style: Parameter 'parent' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_reset_nv_list(char *parent)
+cppcheck config.c: style: The scope of the variable 'c' can be reduced. [variableScope] | char c;
+cppcheck config.c: style: Variable 'parent' can be declared as pointer to const [constVariablePointer] | char *parent = nv->token;				        // token in the parent nv object is the group
+cppcheck config.c: style: Variable 'v' can be declared as pointer to const [constVariablePointer] | float *v = (float*)&value;
+cppcheck config.c: style: Variable 'v' can be declared as pointer to const [constVariablePointer] | uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck config.c: warning: Null pointer dereference: nv [ctunullpointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
+cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static stat_t _set_comm_helper(nvObj_t *nv, uint32_t yes, uint32_t no)
+cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_baud' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_baud(nvObj_t *nv)
+cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_legacy_arc_length' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_legacy_arc_length(nvObj_t *nv)
+cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_legacy_zero' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_legacy_zero(nvObj_t *nv)
+cppcheck config_app.c: style: Variable 'rd' can be declared as pointer to const [constVariablePointer] | char *rd = strtok(list, ",");               // initialize strtok & get pointer for csv item parsing
+cppcheck cycle_feedhold.c: style: Local variable 'saved_sreg' shadows outer variable [shadowVariable] | uint8_t saved_sreg = SREG;
+cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::direction' is never used. [unusedStructMember] | float direction;				// set to 1 for positive (max), -1 for negative (to min);
+cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::homing_closed' is never used. [unusedStructMember] | uint8_t homing_closed;			// 0=open, 1=closed
+cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::limit_closed' is never used. [unusedStructMember] | uint8_t limit_closed;			// 0=open, 1=closed
+cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::max_clear_backoff' is never used. [unusedStructMember] | float max_clear_backoff;		// maximum distance of switch clearing backoffs before erring out
+cppcheck cycle_homing.c: warning: Either the condition '(axis=_get_next_axis(axis))<0' is redundant or the array 'cm.a[6]' is accessed at index -1, which is out of bounds. [negativeIndex] | if (fp_ZERO(cm.a[axis].search_velocity)) {
+cppcheck cycle_homing.c: warning: Either the condition '(axis=_get_next_axis(axis))<0' is redundant or the array 'cm.homed[6]' is accessed at index -1, which is out of bounds. [negativeIndex] | cm.homed[axis] = false;
+cppcheck gcode_parser.c: style: Redundant condition: cm.gf.flood_coolant. 'A || (A && B)' is equivalent to 'A' [redundantCondition] | case 8: SET_COOLANT_ON (flood_coolant);
+cppcheck json_parser.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | case TYPE_DATA :    {   uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck json_parser.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck json_parser.c: style: Condition 'nv->depth==prev_depth' is always true [knownConditionTrueFalse] | else if (nv->depth == prev_depth) {
+cppcheck json_parser.c: style: Local variable 'typesafe' shadows outer argument [shadowArgument] | bool typesafe = nv_group_is_typesafe(nv->token); // deal with typesafe exceptions
+cppcheck json_parser.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t json_set_jv(nvObj_t *nv)
+cppcheck json_parser.c: style: Redundant initialization for 'tok'. The initialized value is overwritten before it is read. [redundantInitialization] | tok = _next_token(str);
+cppcheck json_parser.c: style: The scope of the variable 'nv_type' can be reduced. [variableScope] | nvType nv_type;
+cppcheck json_parser.c: style: Variable 'out_max' can be declared as pointer to const [constVariablePointer] | char *out_max = out_buf + out_size - 16;        // 16 is a pad to allow value expansion & closing, but ...
+cppcheck plan_exec.c: style: Local variable 'ov_runtime_snapshot_valid' shadows outer variable [shadowVariable] | extern volatile bool ov_runtime_snapshot_valid;
+cppcheck plan_line.c: style: Parameter 'offset' can be declared as const array [constParameter] | void mp_set_runtime_work_offset(float offset[]) { copy_vector(mr.gm.work_offset, offset);}
+cppcheck plan_line.c: style: Variable 'next' can be declared as pointer to const [constVariablePointer] | mpBuf_t *next = mb.r->nx;
+cppcheck plan_line.c: style: Variable 'tmp_time' is assigned a value that is never used. [unreadVariable] | float tmp_time=0;				// used in computation
+cppcheck planner.c: style: Parameter 'bf' can be declared as pointer to const [constParameterPointer] | stat_t mp_exec_dwell(mpBuf_t *bf)
+cppcheck planner.c: style: Parameter 'flags' can be declared as pointer to const [constParameterPointer] | void mp_queue_command_class(void(*cm_exec)(float[], bool[]), float *value, bool *flags, uint8_t cls)
+cppcheck planner.c: style: Parameter 'value' can be declared as pointer to const [constParameterPointer] | void mp_queue_command_class(void(*cm_exec)(float[], bool[]), float *value, bool *flags, uint8_t cls)
+cppcheck report.c: style: Parameter 'end' can be declared as pointer to const [constParameterPointer] | static char *_append_exception_text(char *dst, char *end, const char *src)
+cppcheck report.c: style: Variable 'rd' can be declared as pointer to const [constVariablePointer] | char *rd = strtok(sr_csv, ",");                     // initialize strtok & get pointer for token parsing
+cppcheck runtime.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t rt_set_ov(nvObj_t *nv)
+cppcheck runtime.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t rt_set_ovb(nvObj_t *nv)
+cppcheck runtime.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t rt_set_qt(nvObj_t *nv)
+cppcheck spindle.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t spindle_set_ssoe(nvObj_t *nv)
+cppcheck spindle.c: style: Parameter 'p' can be declared as pointer to const [constParameterPointer] | static stat_t _get_factor(nvObj_t *nv, volatile uint16_t *p)
+cppcheck spindle.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_spindle_speed' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_spindle_speed(float *value, bool *flags)
+cppcheck stepper.c: style: Parameter 'following_error' can be declared as const array [constParameter] | stat_t st_prep_line(float travel_steps[], float following_error[], float segment_time)
+cppcheck stepper.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t st_set_md(nvObj_t *nv)	// Make sure this function is not part of initialization --> f00
+cppcheck stepper.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static void _set_motor_steps_per_unit(nvObj_t *nv)
+cppcheck stepper.c: style: Variable 'hw.st_port[motor]->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_1_bm;
+cppcheck stepper.c: style: Variable 'hw.st_port[motor]->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTSET = MICROSTEP_BIT_1_bm;
+cppcheck switch.c: style: Boolean result is used in bitwise operation. Clarify expression with parentheses. [clarifyCondition] | return ((bool)raw ^ !(bool)sw.s[sw_num].type);	    // XOR to correct for ACTIVE mode. Casts to bool.
+cppcheck test.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | uint8_t run_test(nvObj_t *nv)
+cppcheck text_parser.c: style: Comparing expression of type 'signed long' against value -2147483648. Condition is always false. [compareValueOutOfTypeRangeError] | if (errno == ERANGE || value < INT32_MIN || value > INT32_MAX) {
+cppcheck text_parser.c: style: Parameter 'msg' can be declared as pointer to const [constParameterPointer] | void text_finalize_message(char *msg)
+cppcheck text_parser.c: style: Variable 'separators' can be declared as const array [constVariable] | char separators[] = {" =:|\t"};				    // RELAXED: any separator someone might use
+cppcheck util.c: style: Condition 'n<0' is always false [knownConditionTrueFalse] | if (n < 0){
+cppcheck util.c: style: Condition 'n==0' is always false [knownConditionTrueFalse] | } else if(n == 0) {
+cppcheck util.c: style: The scope of the variable 'hold' can be reduced. [variableScope] | char hold = 0;
+cppcheck util.c: style: Variable 'hold' is assigned a value that is never used. [unreadVariable] | char hold = 0;
+cppcheck xio.c: style: Variable 'c' is assigned a value that is never used. [unreadVariable] | char c = NUL;
+cppcheck xio.c: style: Variable 'filled' can be declared as pointer to const [constVariablePointer] | buf_hdr_t *filled = b->used_top;                // a blank line moves used_top: keep the header
+cppcheck xio.c: style: Variable 'limit' can be declared as pointer to const [constVariablePointer] | char *limit = wrapped ? b->used_base->bufp : b->pool_top;
+cppcheck xio/xio_spi.c: style: The scope of the variable 'c_out' can be reduced. [variableScope] | char c_out;
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x01, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x01, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x04, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x04, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x08, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x08, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x10, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x10, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x20, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x20, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x40, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x40, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x80, c_in);					// hard coded to send STX
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_set(0x02, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x01, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x02, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x04, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x08, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x10, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x20, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x40, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x01, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x04, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x08, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x10, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x20, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_clr(0x40, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_set(0x02, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | read_bit_set(0x02, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x01, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x01, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x02, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x02, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x04, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x04, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x08, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x08, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x10, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x10, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x20, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x20, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x40, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x40, c_out, c_in);
+cppcheck xio/xio_spi.c: style: Variable 'dx->data_port->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | xfer_bit(0x80, c_out, c_in);
+cppcheck xmega/xmega_eeprom.c: style: Variable 'z' can be declared as pointer to const [constVariablePointer] | void *z = (void *)&NVM_CTRLA;
+cppcheck xmega/xmega_rtc.c: style: Parameter 'this' can be declared as pointer to const [constParameterPointer] | bool Timeout_isSet(Timeout_t *this) {

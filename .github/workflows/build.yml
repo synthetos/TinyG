@@ -40,8 +40,17 @@ jobs:
           uv sync --extra mso
           uv run pytest -q tests/test_harness_offline.py tests/test_*_offline.py
 
+  warnings:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: AVR -Wextra and cppcheck baseline
+        run: tools/warnings/run.sh
+
   build:
-    needs: test
+    needs: [test, warnings]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
