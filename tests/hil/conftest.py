@@ -299,9 +299,9 @@ def switches(tg, ice):
 @pytest.fixture(scope="session")
 def switchbox_session(request):
     """The ESP8266 switchbox (needs --switchbox), connected once per session under its own board lock.
-    A box whose API differs from the vendored spec fails here, before any contact is touched."""
+    A box with an incompatible API major version fails here, before any contact is touched."""
     from tinyg_hil import benches
-    from tinyg_hil.switchbox import resolve_port, session_box
+    from tinyg_hil.switchbox import resolve_lines, resolve_port, session_box
     config = request.config
     if not config.getoption("--switchbox"):
         pytest.skip("needs the switchbox; pass --switchbox")
@@ -312,7 +312,8 @@ def switchbox_session(request):
         pytest.skip(f"switchbox port {port} is not present")
     recorder = config._tinyg_recorder
     identity = (lambda ident: recorder.instrument("switchbox", ident)) if recorder else None
-    with session_box(port, identity=identity, lock_wait=config.getoption("--lock-wait"),
+    with session_box(port, identity=identity, lines=resolve_lines(config.getoption("--port"), port=port),
+                     lock_wait=config.getoption("--lock-wait"),
                      purpose=f"pytest {' '.join(config.invocation_params.args)[:200]}") as sb:
         yield sb
 

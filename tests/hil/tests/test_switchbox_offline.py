@@ -1,34 +1,28 @@
-"""Switchbox client and spec, without hardware: a fake serial port stands in for the board."""
-import io
+"""Switchbox client, without hardware: a fake serial port stands in for the board."""
 import json
 import os
 import pathlib
-import re
-import sys
 import time
 
 import pytest
 
 from tinyg_hil.lock import BoardBusy, BoardLock
 from tinyg_hil.switchbox import (
-    SPEC_PATH,
+    API_MAJOR,
     SwitchBox,
     SwitchBoxError,
     SwitchBoxRebooted,
-    SwitchBoxSpecMismatch,
+    SwitchBoxIncompatible,
     SwitchBoxTimeout,
+    api_mismatch,
     decode_mask,
-    load_spec,
-    operation_ids,
     prepared,
     redact,
     redact_text,
     refuse_port,
+    resolve_lines,
     resolve_port,
     session_box,
-    spec_digest,
-    spec_mismatch,
-    vendored_from,
 )
 from tinyg_hil.switchbox import main as switchbox_cli
 
@@ -61,7 +55,7 @@ class FakeBoard:
 
     def info(self):
         return {"fw_version": "0.1.0", "api_version": "1.0.0", "uptime_ms": self.uptime_ms, "boot_id": self.boot_id,
-                "events": {"head": 1, "oldest": 1, "capacity": 128}, "spec_sha256": spec_digest(load_spec())}
+                "events": {"head": 1, "oldest": 1, "capacity": 128}, "spec_sha256": "ab" * 32}
 
     @staticmethod
     def ok(req, result):
@@ -321,121 +315,64 @@ def test_events_pages_until_the_newest():
     assert [e["seq"] for e in sb.events()] == [1, 2]
 
 
-def test_wifi_credentials_are_redacted_in_traffic_and_records():
-    board = FakeBoard({"setWifi": lambda req: FakeBoard.ok(req, {"ssid": req["ssid"], "cleared": False}),
-                       "getState": lambda req: FakeBoard.ok(req, {"wifi": {"ssid": "examplenet", "mode": "sta"}})})
+def test_wifi_names_in_replies_are_redacted_in_traffic_and_records():
+    board = FakeBoard({"getState": lambda req: FakeBoard.ok(req, {"wifi": {"ssid": "examplenet", "mode": "sta"}})})
     sb = connect(board)
-    sb.set_wifi("examplenet", "hunter2hunter2")
-    assert board.written[-1]["password"] == "hunter2hunter2"
     assert sb.state()["wifi"]["ssid"] == "examplenet"            # the caller still sees the reply as sent
-    logged = json.dumps(list(sb.traffic))
-    assert "hunter2" not in logged and "examplenet" not in logged
+    assert "examplenet" not in json.dumps(list(sb.traffic))
     assert redact({"wifi": {"ssid": "examplenet", "ap": {"ssid": "tinyg-switchbox-ABCD"}}}) == \
         {"wifi": {"ssid": "***", "ap": {"ssid": "tinyg-switchbox-ABCD"}}}
-
-
-def test_cli_reads_the_wifi_password_from_stdin(monkeypatch, capsys):
-    board = FakeBoard({"setWifi": lambda req: FakeBoard.ok(req, {"ssid": req["ssid"], "cleared": False,
-                                                                 "reconnecting": True})})
-    monkeypatch.setattr(sys, "stdin", io.StringIO("placeholder-pw\n"))
-    switchbox_cli(["wifi", "--port", "/dev/cu.fake-switchbox", "--ssid", "example-net", "--password-stdin"],
-                  serial_factory=lambda: board, lock=False, timeout=0.3)
-    assert board.written[-1] == {"id": board.written[-1]["id"], "op": "setWifi", "ssid": "example-net",
-                                 "password": "placeholder-pw"}
-    out = capsys.readouterr().out
-    assert "placeholder-pw" not in out and "example-net" not in out
-
-
-def scan_board(*ssids):
-    nets = [{"ssid": s, "rssi": -50, "channel": 6, "encryption": "wpa2", "hidden": False} for s in ssids]
-    return FakeBoard({"scanWifi": lambda req: FakeBoard.ok(req, {"networks": nets, "count": len(nets)}),
-                      "setWifi": lambda req: FakeBoard.ok(req, {"ssid": req["ssid"], "cleared": False,
-                                                                "reconnecting": True})})
-
-
-def test_match_ssid_needs_exactly_one_distinct_name():
-    sb = connect(scan_board("ExampleNet", "ExampleNet", "other"))     # one name from two access points
-    assert sb.match_ssid(" examplenet ") == "ExampleNet"
-    for ssids in (("other",), ("ExampleNet", "examplenet ")):
-        with pytest.raises(LookupError) as e:
-            connect(scan_board(*ssids)).match_ssid("examplenet")
-        assert "ExampleNet" not in str(e.value)
-    assert "ExampleNet" not in json.dumps(list(sb.traffic))
-
-
-def test_cli_wifi_match_ignore_case(monkeypatch, capsys):
-    board = scan_board("ExampleNet", "other")
-    monkeypatch.setattr(sys, "stdin", io.StringIO("placeholder-pw\n"))
-    switchbox_cli(["wifi", "--port", "/dev/cu.fake-switchbox", "--ssid", "examplenet", "--password-stdin",
-                   "--match-ignore-case"], serial_factory=lambda: board, lock=False, timeout=0.3)
-    assert sent(board, "setWifi") == [{"op": "setWifi", "ssid": "ExampleNet", "password": "placeholder-pw"}]
-    out = json.loads(capsys.readouterr().out)
-    assert out == {"ssid": "***", "cleared": False, "reconnecting": True, "matched": "ignoring case/spaces"}
-    board = scan_board("ExampleNet", "EXAMPLENET")
-    monkeypatch.setattr(sys, "stdin", io.StringIO("placeholder-pw\n"))
-    with pytest.raises(LookupError):
-        switchbox_cli(["wifi", "--port", "/dev/cu.fake-switchbox", "--ssid", "examplenet", "--password-stdin",
-                       "--match-ignore-case"], serial_factory=lambda: board, lock=False, timeout=0.3)
-    assert not sent(board, "setWifi")
 
 
 def test_decode_mask():
     assert decode_mask("0110", ["xmin", "xmax", "ymin", "ymax"]) == {"xmin": 0, "xmax": 1, "ymin": 1, "ymax": 0}
 
 
-# ---- spec --------------------------------------------------------------------------------------
+# ---- API compatibility -------------------------------------------------------------------------
 
-def client_ops():
-    return {getattr(SwitchBox, n).sb_op: n for n in dir(SwitchBox) if hasattr(getattr(SwitchBox, n), "sb_op")}
-
-
-def test_spec_is_openapi_31_and_every_operation_has_a_client_method():
-    spec = load_spec()
-    assert spec["openapi"].startswith("3.1")
-    ops = operation_ids(spec)
-    assert ops == set(client_ops()), f"spec only: {ops - set(client_ops())}; client only: {set(client_ops()) - ops}"
-    for path in spec["paths"].values():
-        for o in path.values():
-            assert o["summary"] and o["description"] and "200" in o["responses"]
-            assert set(o["x-transports"]) <= {"serial", "http", "ws"}
+def test_any_minor_version_of_the_same_api_major_is_accepted():
+    for v in (f"{API_MAJOR}.0.0", f"{API_MAJOR}.3.0", f"{API_MAJOR}.12.7"):
+        assert api_mismatch({"api_version": v}) is None
+    for v in (f"{API_MAJOR + 1}.0.0", "0.9.0", "", None, "garbage"):
+        msg = api_mismatch({"api_version": v})
+        assert msg and f"API {API_MAJOR}.x" in msg and "tinyg-switchbox" in msg
+    assert api_mismatch({}) is not None
 
 
-def test_spec_refs_resolve():
-    spec = load_spec()
-
-    def walk(node):
-        if isinstance(node, dict):
-            for k, v in node.items():
-                if k == "$ref":
-                    target = spec
-                    for part in v.removeprefix("#/").split("/"):
-                        target = target[part]
-                else:
-                    walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-    walk(spec)
+def test_client_methods_name_their_api_operation():
+    ops = {getattr(SwitchBox, n).sb_op for n in dir(SwitchBox) if hasattr(getattr(SwitchBox, n), "sb_op")}
+    assert {"getInfo", "getState", "setChannel", "pulseChannel", "bounceChannel", "releaseAll", "idleAll",
+            "getEvents", "subscribe"} <= ops
+    assert not ops & {"setWifi", "scanWifi", "getSpec", "getBoard"}       # box administration is not TinyG's
 
 
-def test_vendored_spec_names_its_switchbox_commit():
-    """The pinned copy says where it came from; load_spec() returns exactly the switchbox's document."""
-    src = vendored_from()
-    assert src["repository"] == "synthetos/tinyg-switchbox" and re.fullmatch(r"[0-9a-f]{40}", src["commit"])
-    raw = json.loads(SPEC_PATH.read_text())
-    spec = load_spec()
-    assert "x-vendored-from" in raw and "x-vendored-from" not in spec
-    assert {k: v for k, v in raw.items() if k != "x-vendored-from"} == spec
+def test_lines_strategy_comes_from_the_bench_file():
+    sb_entry = {"port": "/dev/serial/by-id/sb", "lines": "asserted"}
+    benches = {"/dev/ttyTG": {"switchbox": sb_entry}}
+    assert resolve_lines("/dev/ttyTG", benches=benches) == "asserted"
+    assert resolve_lines(port="/dev/serial/by-id/sb", benches=benches) == "asserted"
+    assert resolve_lines("/dev/other", benches={"switchbox": {"lines": "deasserted"}}) == "deasserted"
+    assert resolve_lines("/dev/other", benches={}) == "release-after-open"
 
 
-def test_spec_mismatch_explains_which_side_to_update():
-    spec = load_spec()
-    ok = {"api_version": spec["info"]["version"], "spec_sha256": spec_digest(spec)}
-    assert spec_mismatch(ok) is None
-    other = spec_mismatch({"api_version": "9.9.9", "spec_sha256": "0" * 64})
-    assert "different API version" in other and "API 9.9.9" in other and vendored_from()["commit"][:12] in other
-    same_version = spec_mismatch({"api_version": spec["info"]["version"], "spec_sha256": "f" * 64})
-    assert "same API version" in same_version and "switchbox-openapi.json" in same_version
+
+def test_an_explicit_switchbox_port_uses_its_own_box_strategy():
+    """--switchbox-port selecting another bench's box must not inherit the TinyG bench's strategy."""
+    benches = {"/dev/tgA": {"switchbox": {"port": "/dev/boxA", "lines": "release-after-open"}},
+               "/dev/tgB": {"switchbox": {"port": "/dev/boxB", "lines": "asserted"}}}
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/boxB") == "asserted"
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/boxA") == "release-after-open"
+    assert resolve_lines("/dev/tgA", benches=benches, port="/dev/unlisted") == "release-after-open"
+    assert resolve_lines(benches={"switchbox": {"port": "/dev/boxT", "lines": "asserted"}}, port="/dev/boxT") == "asserted"
+
+
+def test_cli_uses_the_bench_lines_for_the_port(capsys):
+    board = FakeBoard()
+    benches = {"/dev/ttyTG": {"switchbox": {"port": "/dev/cu.fake-switchbox", "lines": "asserted"}}}
+    switchbox_cli(["info", "--port", "/dev/cu.fake-switchbox"], serial_factory=lambda: board, lock=False,
+                  timeout=0.3, benches=benches)
+    assert ("set", "dtr", True) in board.log and ("set", "dtr", False) not in board.log
+    assert json.loads(capsys.readouterr().out)["api_version"].startswith(f"{API_MAJOR}.")
 
 
 # ---- credentials in logs (review follow-up) -----------------------------------------------------
@@ -519,13 +456,13 @@ def session_kwargs(board):
     return {"serial_factory": lambda: board, "timeout": 0.3, "lock": False, "benches": NO_BENCHES}
 
 
-def test_session_box_refuses_a_box_with_another_spec_before_touching_contacts():
+def test_session_box_refuses_an_incompatible_api_before_touching_contacts():
     board = FakeBoard()
-    board.info = lambda: {**FakeBoard.info(board), "api_version": "9.9.9", "spec_sha256": "0" * 64}
+    board.info = lambda: {**FakeBoard.info(board), "api_version": "9.9.9"}
     seen = []
-    with pytest.raises(SwitchBoxSpecMismatch, match="API 9.9.9"):
+    with pytest.raises(SwitchBoxIncompatible, match="API 9.9.9"):
         with session_box("/dev/cu.fake-switchbox", identity=seen.append, **session_kwargs(board)):
-            pytest.fail("a mismatched box was handed to a test")
+            pytest.fail("an incompatible box was handed to a test")
     assert seen and seen[0]["api_version"] == "9.9.9"            # identity still recorded
     assert {r["op"] for r in board.written} == {"getInfo"} and not board.is_open
 
@@ -623,3 +560,11 @@ def test_reboot_is_detected_by_boot_id_even_when_uptime_keeps_counting():
     sb.disconnect()
     sb.connect()
     assert sb.rebooted_between_connections is True and sb.reset_on_connect is False
+
+
+def test_a_held_boot_line_on_native_usb_is_not_a_reset():
+    """The ESP32-S2 firmware sends its boot line when the first host connects after power-on, long after booting."""
+    boot = b'{"event":"boot","seq":1,"api_version":"1.3.0"}\n'
+    assert not connect(FakeBoard(on_open=boot), lines="asserted").reset_on_connect
+    with pytest.raises(SwitchBoxRebooted):
+        connect(FakeBoard(on_open=boot), lines="release-after-open")

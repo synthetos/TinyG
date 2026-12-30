@@ -20,6 +20,7 @@ continues with the same return-to-start and step checks, recording "capped" and 
 With a Saleae (bench 2) the X/Y/Z step and direction pulses are captured as well, and every motor's net
 step count must come back to zero (no step lost or added). Per-line errors, exceptions and any alarm are
 recorded for review but do not fail the test: ugly files are expected to have refused lines.
+SOAK_STRICT=1 (default for feat-*.nc) fails the test on any refused line; feedhold-cap stops are not refusals.
 """
 import bisect
 import os
@@ -40,6 +41,8 @@ POS_TOL = 0.002                                          # mm
 CAPTURE_MAX_LINES = int(os.environ.get("SOAK_CAPTURE_MAX", "40000"))
 HOLDS = int(os.environ["SOAK_HOLDS"]) if "SOAK_HOLDS" in os.environ else (3 if random.random() < 1 / 3 else 0)
 MAX_S = float(os.environ["SOAK_MAX_S"]) if os.environ.get("SOAK_MAX_S") else None
+# Feature files (night/gen_features.py, feat-*.nc) are valid line by line, so a refused line there is a finding.
+STRICT = os.environ.get("SOAK_STRICT") == "1" or os.path.basename(FILE).startswith("feat-")
 CAP_SI = 0.5                         # status interval the cap relies on: enforced (si <= 500 ms) before a capped stream
 
 
@@ -216,6 +219,9 @@ def test_soak_file(tg, keep, record, request):
         first = (info.get("exceptions") or [None])[0]
         raise AssertionError(f"ALARM during the stream of {os.path.basename(FILE)} ({mode}): {str(first)[:200]}")
     assert all(abs(end[a] - start[a]) <= POS_TOL for a in AXES), f"not back at the start: {start} -> {end}"
+    if STRICT:      # a capped run's errors are all from lines answered before the cap: the flush sends no replies
+        refused = info.get("errors") or []
+        assert not refused, f"strict file {os.path.basename(FILE)}: {len(refused)} refused line(s), first {refused[:3]}"
     if use_saleae:
         bad = {k: v for k, v in info["net_steps"].items() if abs(v) > 1}
         assert not bad, f"net steps after returning to the start: {info['net_steps']}"
