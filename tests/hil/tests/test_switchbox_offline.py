@@ -27,6 +27,12 @@ from tinyg_hil.switchbox import (
 from tinyg_hil.switchbox import main as switchbox_cli
 
 HIL = pathlib.Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _state_in_tmp(tmp_path, monkeypatch):
+    """Board locks live in the harness state folder: keep these tests out of the bench's (absent on CI)."""
+    monkeypatch.setenv("TINYG_HIL_STATE", str(tmp_path / "state"))
 ROM_BANNER = b"\x00\xe0\x1c\x8c\xff ets Jan  8 2013,rst cause:2, boot mode:(3,6)\r\n\xf2\x8c\x00\n"
 
 
