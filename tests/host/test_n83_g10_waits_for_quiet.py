@@ -326,7 +326,7 @@ class G10WaitsForQuiet(unittest.TestCase):
             c, exe = tmp / "n83.c", tmp / "n83"
             c.write_text(code)
             subprocess.run([cc, "-std=gnu99", "-O1", "-g", "-fsanitize=address,undefined", "-fstrict-flex-arrays=3",
-                            "-D_POSIX_C_SOURCE=200809L", "-w", "-I", str(FW), "-I", str(tmp),
+                            "-D_POSIX_C_SOURCE=200809L", "-D_DEFAULT_SOURCE", "-w", "-I", str(FW), "-I", str(tmp),
                             str(c), "-lm", "-o", str(exe)], check=True)
             result = subprocess.run([str(exe)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

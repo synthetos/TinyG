@@ -356,8 +356,7 @@ static stat_t _homing_axis_set_zero(int8_t axis)			// set zero and finish up
 	// Any switch edge during homing stops the current move. The zero backoff is set only if it reached its
 	// target: a bounce or glitch that stopped it early would otherwise set the zero short (N72).
 	if (fabs(cm_get_absolute_position(RUNTIME, axis) - hm.zero_target) > HOMING_ZERO_BACKOFF_TOLERANCE) {
-		cm_queue_flush();									// drop the held rest of the backoff and end the hold
-		return (_homing_abort(axis));						// restore jerk and report HOMING_CYCLE_FAILED
+		return (_homing_abort(axis));						// the error exit drops the held rest of the backoff
 	}
 	if (hm.set_coordinates != false) {
 		cm_set_position(axis, 0);
@@ -405,6 +404,13 @@ static stat_t _homing_abort(int8_t axis)
 
 static stat_t _homing_error_exit(int8_t axis, stat_t status)
 {
+	// End at rest before reporting. A feedhold or a switch edge that stopped the move leaves the hold
+	// active: drop the held rest of the move, end the hold, and take every position from where the axes
+	// stopped. Without this the model kept the search target, and the coordinate restore queued below
+	// sat behind the hold, leaving stat 5 and qr 31 until a reset (N118). Called only from the homing
+	// callback, with the runtime idle; before the offsets are restored, so they are not flushed.
+	cm_queue_flush();
+
 	// Generate the warning message. Since the error exit returns via the homing callback
 	// - and not the main controller - it requires its own display processing
 	nv_reset_nv_list("");

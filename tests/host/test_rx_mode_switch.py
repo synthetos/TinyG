@@ -111,9 +111,14 @@ int main(void) {
     expect("{fb:null}"); expect("{fv:null}"); assert(!read_flags(DEV_IS_BOTH));
     input("{rxm:1}\n{fb:null}\n"); expect("{rxm:1}"); xio.rx_mode=RX_MODE_LINE;
     expect("{fb:null}"); assert(!read_flags(DEV_IS_BOTH));
-    // A partial line lives beyond the current processing line; moving it must use memmove.
-    setup(RX_MODE_LINE); input("{rxm:0}\n{fv:"); expect("{rxm:0}");
+    // A partial line read ahead behind posted DATA lives beyond the pool base; moving it must use memmove.
+    setup(RX_MODE_LINE); input("G1 X1\n{fv:"); assert(!read_flags(DEV_IS_CTRL));
     assert(ds[0].flag_in_line && ds[0].len==4 && ds[0].buf!=bufpool.rx_pool);
+    xio.rx_mode=RX_MODE_CHAR; expect("G1 X1"); assert(!read_flags(DEV_IS_BOTH));
+    input("null}\n"); expect("{fv:null}"); assert(!read_flags(DEV_IS_BOTH));
+    // A finished control line is returned before the next line is read (N117): the partial line
+    // stays in the RX ring and the character-mode reader gets it whole.
+    setup(RX_MODE_LINE); input("{rxm:0}\n{fv:"); expect("{rxm:0}"); assert(!ds[0].flag_in_line);
     xio.rx_mode=RX_MODE_CHAR; assert(!read_flags(DEV_IS_BOTH));
     input("null}\n"); expect("{fv:null}"); assert(!read_flags(DEV_IS_BOTH));
     // Posted DATA is retained until the controller asks for DATA, despite a pending mode switch.
@@ -124,8 +129,10 @@ int main(void) {
     // An overflow posted in line mode keeps its error flag when the queued mode change drains it.
     setup(RX_MODE_LINE);
     char overlong[212]; memset(overlong,' ',210); overlong[210]='\n'; overlong[211]=0;
-    input("{rxm:0}\n"); input(overlong); input("{fb:null}\n");
-    expect("{rxm:0}"); xio.rx_mode=RX_MODE_CHAR;
+    input("G1 X3\n"); input(overlong); input("{rxm:0}\n{fb:null}\n");
+    assert(!read_flags(DEV_IS_CTRL));       // G1 X3 completes, then the overlong line is read ahead
+    p=read_flags(DEV_IS_CTRL); assert(p && !strcmp(p,"{rxm:0}")); xio.rx_mode=RX_MODE_CHAR;
+    expect("G1 X3");
     devflags_t overflow_flags=DEV_IS_BOTH; uint16_t overflow_size=0;
     p=readline(&overflow_flags,&overflow_size);
     assert(p && (overflow_flags & DEV_IS_OVERFLOW) && overflow_size==strlen(p)+1);

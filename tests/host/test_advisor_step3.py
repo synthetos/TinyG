@@ -361,8 +361,10 @@ int main(void) {
     nframes = 0; ask(); tx_ready = 1; tick(systick + 1); assert(nframes == 1 && fla.fg_due);
     tx_ready = 0; ask(); tick(systick + 200); assert(nframes == 1);
     tx_ready = 1; while (nframes < 2) tick(systick + 1); assert(strstr(last(), "{\"fg\":") && fla.fs_ask);   /* fg, then */
-    while (nframes < 3) tick(systick + 1); assert(strstr(last(), "{\"fs\":"));                               /* the held fs */
-    while (nframes < 4) tick(systick + 1); assert(strstr(last(), "{\"fg\":") && nframes == 4);
+    while (nframes < 3) tick(systick + 1);
+    assert(strstr(last(), "{\"fs\":"));                               /* the held fs */
+    while (nframes < 4) tick(systick + 1);
+    assert(strstr(last(), "{\"fg\":") && nframes == 4);
     { char q1[16], q2[16]; sscanf(strstr(frames[2], "\"q\":"), "\"q\":%15[0-9]", q1); sscanf(strstr(frames[3], "\"q\":"), "\"q\":%15[0-9]", q2);
       assert(!strcmp(q1, q2)); }
 

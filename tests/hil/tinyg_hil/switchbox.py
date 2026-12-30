@@ -2,10 +2,12 @@
 
 Each switchbox channel is an ESP8266 GPIO wired to one TinyG switch input (plus a common GND). It
 emulates a switch contact: "closed" sinks the line to GND, "open" leaves it high-Z for TinyG's
-pull-up. The box (firmware, wiring, API) lives in its own repository, synthetos/tinyg-switchbox.
-This client uses a pinned copy of its API, tinyg_hil/data/switchbox-openapi.json; the key
-"x-vendored-from" names the switchbox commit it came from, and spec_mismatch() tells a board that
-serves a different API version apart from one that matches.
+pull-up. The box (firmware, wiring, API, its own self-tests) lives in its own repository,
+synthetos/tinyg-switchbox, and that repository's openapi.json is the API's only definition. This
+client is deliberately thin: it uses only the operations TinyG tests need (info, state, channel
+set/pulse/bounce, release/idle, config, events, subscribe) and accepts any box whose API has the
+same major version (API_MAJOR); see api_mismatch(). Box administration (WiFi, spec, board
+profiles, reset log) is done with the switchbox repository's own tools.
 
     with SwitchBox("/dev/cu.usbserial-XXXX") as sb:
         sb.close("x", "min")              # trip X min (SoftSwitches semantics, see below)
@@ -37,11 +39,8 @@ and takes the harness board lock for the switchbox's port.
 import argparse
 import collections
 import contextlib
-import getpass
-import hashlib
 import json
 import os
-import pathlib
 import random
 import re
 import sys
@@ -52,24 +51,22 @@ import serial
 from . import benches as bench_file
 from .lock import BoardLock
 
-SPEC_PATH = pathlib.Path(__file__).resolve().parent / "data" / "switchbox-openapi.json"
-VENDOR_KEY = "x-vendored-from"
+API_MAJOR = 1                   # switchbox API major version this client speaks (minor additions are compatible)
 LINE_MAX = 1024                 # the firmware's request line limit
 # How connect() handles the CP2104's DTR/RTS, which drive the ESP8266 auto-reset transistors
 # (RTS asserted alone pulls EN low = reset; DTR asserted alone pulls GPIO0 low). macOS asserts both
 # when the port opens, and pyserial then applies DTR before RTS.
 #   "release-after-open" (default): set both True before open, so open() changes nothing, then
-#                         drop RTS before DTR. No resets on open or close (diagnostic
-#                         test_switchbox_reset_on_open, 2026-10-31).
+#                         drop RTS before DTR. No resets on open or close on the ESP8266 box
+#                         (measured 2026-10-31).
 #   "deasserted":         set both False before open. pyserial drops DTR first, leaving RTS asserted
 #                         alone: the board reset on every open.
 #   "asserted":           set both True before open and keep them (the OS drops them on close).
 LINE_STRATEGIES = ("release-after-open", "deasserted", "asserted")
-SPEC_TIMEOUT = 15.0             # getSpec sends ~26 KB at 115200 (~2.3 s)
 
 
 class SwitchBoxError(RuntimeError):
-    """The board answered with an error (code from the spec's ErrorCode enum)."""
+    """The board answered with an error (code from the switchbox API's ErrorCode enum)."""
 
     def __init__(self, code, msg, reply=None):
         super().__init__(f"{code}: {msg}")
@@ -84,54 +81,26 @@ class SwitchBoxRebooted(SwitchBoxError):
     pass
 
 
-class SwitchBoxSpecMismatch(SwitchBoxError):
-    """The box serves a different API than the vendored spec; no contact operation was sent."""
+class SwitchBoxIncompatible(SwitchBoxError):
+    """The box serves an API major version this client does not speak; no contact operation was sent."""
 
 
 def op(name):
-    """Marks a method as the client for the spec operation `name` (checked by the offline tests)."""
+    """Labels a method with the switchbox API operation it calls."""
     def mark(fn):
         fn.sb_op = name
         return fn
     return mark
 
 
-def load_spec(path=SPEC_PATH):
-    """The vendored switchbox spec, exactly as the box serves it (the provenance key removed)."""
-    spec = json.loads(pathlib.Path(path).read_text())
-    spec.pop(VENDOR_KEY, None)
-    return spec
-
-
-def vendored_from(path=SPEC_PATH):
-    """{"repository", "commit", "path", "note"}: where the vendored spec was copied from."""
-    return json.loads(pathlib.Path(path).read_text())[VENDOR_KEY]
-
-
-def spec_mismatch(info, path=SPEC_PATH):
-    """None if a board's getInfo matches the vendored spec, else a message saying which side to update."""
-    spec = load_spec(path)
-    want_v, want_d = spec["info"]["version"], spec_digest(spec)
-    got_v, got_d = info.get("api_version"), info.get("spec_sha256")
-    if got_d == want_d:
+def api_mismatch(info):
+    """None if a box's getInfo reports an API this client speaks (major version API_MAJOR), else why not."""
+    got = str(info.get("api_version") or "")
+    major = got.split(".")[0]
+    if major.isdigit() and int(major) == API_MAJOR:
         return None
-    src = vendored_from(path)
-    kind = "a different API version" if got_v != want_v else "a different spec with the same API version"
-    return (f"switchbox serves {kind}: API {got_v} (spec {str(got_d)[:12]}), but this client vendors API {want_v} "
-            f"(spec {want_d[:12]}) from {src['repository']}@{src['commit'][:12]}. Update "
-            f"tests/hil/tinyg_hil/data/switchbox-openapi.json from the switchbox repository, or flash the box "
-            f"from that commit.")
-
-
-def spec_digest(spec):
-    """SHA-256 of the spec minified as the firmware build embeds it (getInfo reports spec_sha256)."""
-    return hashlib.sha256(json.dumps(spec, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
-
-
-def operation_ids(spec):
-    """Every operationId: the HTTP paths plus the serial-only operations."""
-    ids = {o["operationId"] for p in spec["paths"].values() for o in p.values()}
-    return ids | set(spec.get("x-serial-protocol", {}).get("operations", {}))
+    return (f"switchbox serves API {got or 'unknown'}, but this client speaks API {API_MAJOR}.x. Flash the box "
+            f"with a {API_MAJOR}.x firmware from synthetos/tinyg-switchbox, or port tinyg_hil/switchbox.py.")
 
 
 def channel_name(axis, end=None):
@@ -162,6 +131,26 @@ def resolve_port(explicit=None, tinyg_port=None, benches=None):
     else:
         sb = benches.get("switchbox")
     return sb.get("port") if isinstance(sb, dict) else None
+
+
+def resolve_lines(tinyg_port=None, benches=None, default="release-after-open", port=None):
+    """The DTR/RTS strategy ("lines") for the switchbox on `port`, from the bench file. The entry whose port is the
+    selected one wins (so --switchbox-port picks its own box's strategy); without a port, the TinyG bench's entry,
+    then the top-level entry. A native-USB Feather ESP32-S2 needs "asserted": with DTR low it assumes no host is
+    listening and drops its replies."""
+    benches = bench_file.load() if benches is None else benches
+    entries = [v.get("switchbox") for v in benches.values() if isinstance(v, dict)] + [benches.get("switchbox")]
+    entries = [e for e in entries if isinstance(e, dict)]
+    if port:
+        for sb in entries:
+            if sb.get("port") == port and sb.get("lines"):
+                return sb["lines"]
+        return default
+    tg = benches.get(tinyg_port) if tinyg_port else None
+    for sb in ([tg.get("switchbox")] if isinstance(tg, dict) else []) + [benches.get("switchbox")]:
+        if isinstance(sb, dict) and sb.get("lines"):
+            return sb["lines"]
+    return default
 
 
 # WiFi credentials never go into traffic logs or run records. Every password is masked. Every SSID is
@@ -267,7 +256,10 @@ class SwitchBox:
             # An uptime shorter than the time since the port opened means it booted after we opened it. This holds
             # on the ESP8266, whose reset-on-open is the case it guards; on the ESP32-S2 uptime survives a software
             # reset, so rebooted_since_connect() and rebooted_between_connections compare boot_id instead.
-            self.reset_on_connect = self.boot_seen or info["uptime_ms"] < elapsed_ms + 300
+            # A boot line means the box just booted, except on native USB ("asserted" lines: the Feather ESP32-S2),
+            # where the firmware holds its boot line until the first host connects after power-on.
+            self.reset_on_connect = ((self.boot_seen and self.lines != "asserted")
+                                     or info["uptime_ms"] < elapsed_ms + 300)
             if self.reset_on_connect and not self.allow_reset:
                 raise SwitchBoxRebooted("rebooted", f"opening {self.port} reset the switchbox "
                                         f"(uptime {info['uptime_ms']} ms, boot line seen: {self.boot_seen})")
@@ -282,11 +274,11 @@ class SwitchBox:
         info = self.call("getInfo")
         return self.boot_id is not None and info.get("boot_id") != self.boot_id
 
-    def check_spec(self):
-        """Raises SwitchBoxSpecMismatch unless the box's getInfo matches the vendored spec."""
-        mismatch = spec_mismatch(self.info_at_connect or {})
+    def check_api(self):
+        """Raises SwitchBoxIncompatible unless the box's getInfo reports an API major version this client speaks."""
+        mismatch = api_mismatch(self.info_at_connect or {})
         if mismatch:
-            raise SwitchBoxSpecMismatch("spec_mismatch", mismatch)
+            raise SwitchBoxIncompatible("api_mismatch", mismatch)
 
     def _first_info(self):
         """getInfo, retried for a few seconds: if opening did reset the board, it is still booting."""
@@ -408,7 +400,7 @@ class SwitchBox:
             if msg is not None and self._dispatch(msg, raw.decode(errors="replace")):
                 got.append(msg)
 
-    # ---- operations (one per spec operationId) ------------------------------------------
+    # ---- operations (the subset of the switchbox API that TinyG tests use) ---------------
 
     @op("getInfo")
     def info(self):
@@ -474,36 +466,6 @@ class SwitchBox:
         """The seq the next board event will get: pass it to events(since=...) to see only what follows."""
         return self.call("getEvents", since=0xFFFFFFFF)["head"]
 
-    @op("setWifi")
-    def set_wifi(self, ssid, password=""):
-        """Store station credentials on the board (never echoed; redacted in .traffic)."""
-        return self.call("setWifi", ssid=ssid, password=password)
-
-    @op("scanWifi")
-    def scan_wifi(self):
-        """Networks the board sees (blocks the board ~2-4 s). SSIDs are masked in .traffic."""
-        return self.call("scanWifi", timeout=12.0)
-
-    def match_ssid(self, ssid):
-        """The one scanned SSID equal to `ssid` ignoring case and surrounding spaces.
-
-        Raises LookupError when none or more than one distinct SSID matches; the message gives counts
-        only, never names."""
-        want = ssid.strip().casefold()
-        names = {n["ssid"] for n in self.scan_wifi()["networks"] if n["ssid"].strip().casefold() == want}
-        if len(names) != 1:
-            raise LookupError(f"{len(names)} scanned SSIDs match ignoring case and spaces; need exactly one")
-        return names.pop()
-
-    @op("getSpec")
-    def spec(self):
-        return self.call("getSpec", timeout=SPEC_TIMEOUT)
-
-    @op("getBoard")
-    def board(self):
-        """The carrier/Feather/target profiles the firmware was built for and the derived terminal map."""
-        return self.call("getBoard", timeout=SPEC_TIMEOUT)
-
     @op("subscribe")
     def subscribe(self, on=True):
         """Event lines on this serial connection from now on; read them with poll()."""
@@ -565,7 +527,7 @@ class SwitchBox:
         return {"port": self.port, "reset_on_connect": self.reset_on_connect,
                 **{k: info.get(k) for k in ("fw_version", "api_version", "spec_sha256", "boot_id", "chip_id",
                                             "reset_reason", "uptime_ms")},
-                "spec_matches_checkout": info.get("spec_sha256") == spec_digest(load_spec())}
+                "api_compatible": api_mismatch(info) is None}
 
     def mark(self):
         """A point to collect traffic and board events from (see since())."""
@@ -587,8 +549,8 @@ class SwitchBox:
 def session_box(port, identity=None, **client_kwargs):
     """A connected SwitchBox for a whole test session.
 
-    identity(dict) receives the box's identity for the run record, even when its spec does not match.
-    The spec is checked before any contact operation: a box serving a different API is never driven.
+    identity(dict) receives the box's identity for the run record, even when its API is incompatible.
+    The API major version is checked before any contact operation: an incompatible box is never driven.
     However setup ends, the port is closed and the lock released; contacts are released first if any
     operation was allowed."""
     sb = SwitchBox(port, **client_kwargs)
@@ -597,7 +559,7 @@ def session_box(port, identity=None, **client_kwargs):
     try:
         if identity is not None:
             identity(sb.identity())
-        sb.check_spec()
+        sb.check_api()
         usable = True
         yield sb
     finally:
@@ -631,53 +593,29 @@ def prepared(sb, record):
 
 def main(argv=None, **client_kwargs):
     ap = argparse.ArgumentParser(prog="python -m tinyg_hil.switchbox",
-                                 description="Switchbox over USB serial (takes the board lock).")
-    ap.add_argument("command", choices=["info", "state", "events", "config", "defaults", "release-all", "wifi",
-                                        "scan-wifi", "spec-check"])
+                                 description="Switchbox over USB serial (takes the board lock). Box administration "
+                                             "(WiFi, spec, firmware) uses the synthetos/tinyg-switchbox tools.")
+    ap.add_argument("command", choices=["info", "state", "events", "config", "defaults", "release-all"])
     ap.add_argument("--port", required=True, help="switchbox serial port (never guessed)")
-    ap.add_argument("--ssid", help="for wifi: network name ('' clears); the password is prompted for")
-    ap.add_argument("--password-stdin", action="store_true",
-                    help="for wifi: read the password from the first line of stdin instead of prompting")
-    ap.add_argument("--match-ignore-case", action="store_true",
-                    help="for wifi: store the one scanned SSID equal to --ssid ignoring case and surrounding spaces "
-                         "(refused if none or several match)")
-    ap.add_argument("--show-names", action="store_true", help="for scan-wifi: print SSIDs instead of ***")
+    ap.add_argument("--lines", choices=LINE_STRATEGIES,
+                    help="DTR/RTS handling; default: the bench file's switchbox entry for --port, else release-after-open")
     ap.add_argument("--since", type=int, default=0)
     ap.add_argument("--lock-wait", type=float, default=0.0)
     args = ap.parse_args(argv)
+    client_kwargs.setdefault("lines", args.lines or resolve_lines(port=args.port, benches=client_kwargs.get("benches")))
     with SwitchBox(args.port, lock_wait=args.lock_wait, purpose=f"cli {args.command}", **client_kwargs) as sb:
         if args.command == "info":
-            out = sb.info()
+            out = redact(sb.info())
         elif args.command == "state":
             out = sb.state()
         elif args.command == "events":
-            out = sb.events(since=args.since, all=True)
+            out = redact(sb.events(since=args.since, all=True))
         elif args.command == "config":
             out = sb.config()
         elif args.command == "defaults":
             out = sb.set_config(defaults=True)
-        elif args.command == "release-all":
-            out = sb.release_all()
-        elif args.command == "scan-wifi":
-            out = sb.scan_wifi()
-            out = out if args.show_names else redact(out)
-        elif args.command == "spec-check":
-            board, local = sb.spec(), load_spec()
-            out = {"same": board == local, "board_sha256": spec_digest(board), "checkout_sha256": spec_digest(local)}
         else:
-            if args.ssid is None:
-                ap.error("wifi needs --ssid")
-            ssid = args.ssid
-            if ssid and args.match_ignore_case:
-                ssid = sb.match_ssid(ssid)
-            if not ssid:
-                password = ""
-            elif args.password_stdin:
-                password = sys.stdin.readline().rstrip("\r\n")
-            else:
-                password = getpass.getpass(f"password for {args.ssid!r} (empty = open network): ")
-            out = redact(sb.set_wifi(ssid, password))
-            out["matched"] = "exact" if ssid == args.ssid else "ignoring case/spaces"
+            out = sb.release_all()
     json.dump(out, sys.stdout, indent=1)
     print()
 

@@ -55,7 +55,7 @@ int main(void) {
             src, exe = Path(tmp) / 'profile.c', Path(tmp) / 'profile'
             src.write_text(code)
             subprocess.run(['cc', '-std=gnu99', '-O1', '-Wall', '-Werror',
-                            '-D_POSIX_C_SOURCE=200809L',
+                            '-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE',
                             '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                             '-fstrict-flex-arrays=3', '-I' + str(FIX), '-I' + str(FW),
                             str(src), '-lm', '-o', str(exe)], check=True)

@@ -7,3 +7,7 @@ tinyg.hex
 
 # portable Makefile output
 firmware/tinyg/build/
+
+# Atmel Studio per-user files
+*.atsuo
+*.aws
