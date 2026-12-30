@@ -73,3 +73,9 @@ def config_source(firmware, **read_options):
 def stepper_source(firmware, **read_options):
     """stepper.c and stepper_config.c (motor configuration) for fixtures extracting across the split."""
     return _joined(firmware, ("stepper.c", "stepper_config.c"), read_options)
+
+
+def gcode_decoders(source):
+    """Include the word decoders when testing firmware after the G/M split."""
+    return [name for name in ('_decode_g_word', '_decode_m_word')
+            if 'static stat_t ' + name + '(' in source]

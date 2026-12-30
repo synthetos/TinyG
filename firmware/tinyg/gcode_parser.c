@@ -340,6 +340,175 @@ static stat_t _validate_gcode_block()
 	return (STAT_OK);
 }
 
+// SET_* macros write status and break out of their enclosing switch.
+// Keep the significant digit count from the scanner (E150).
+static stat_t _decode_g_word(float value, uint8_t decimals, bool *g80_on_line)
+{
+    if (!(value >= 0 && value <= 999)) {
+        return (STAT_GCODE_COMMAND_UNSUPPORTED);
+    }
+    if ((decimals > 1) || ((decimals == 1) && !_takes_subcode('G', (uint16_t)value))) {
+        return (STAT_GCODE_COMMAND_UNSUPPORTED);
+    }
+    stat_t status = STAT_OK;
+    switch((uint16_t)value) {
+        case 0:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_STRAIGHT_TRAVERSE);
+        case 1:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_STRAIGHT_FEED);
+        case 2:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_CW_ARC);
+        case 3:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_CCW_ARC);
+        case 4:  SET_NEXT_ACTION (NEXT_ACTION_DWELL);
+        case 10: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_COORD_DATA);
+        case 17: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_XY);
+        case 18: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_XZ);
+        case 19: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_YZ);
+        case 20: SET_MODAL (MODAL_GROUP_G6, units_mode, INCHES);
+        case 21: SET_MODAL (MODAL_GROUP_G6, units_mode, MILLIMETERS);
+        case 28: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_GOTO_G28_POSITION);
+                case 1: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_G28_POSITION);
+                case 2: SET_NEXT_ACTION (NEXT_ACTION_SEARCH_HOME);
+                case 3: SET_NEXT_ACTION (NEXT_ACTION_SET_ABSOLUTE_ORIGIN);
+                case 4: SET_NEXT_ACTION (NEXT_ACTION_HOMING_NO_SET);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 30: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_GOTO_G30_POSITION);
+                case 1: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_G30_POSITION);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 38: {
+            switch (_point(value)) {
+                case 2: SET_NEXT_ACTION (NEXT_ACTION_STRAIGHT_PROBE);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 40: break; // ignore cancel cutter radius compensation
+        case 43:
+            if (_point(value) != 1) { return (STAT_GCODE_COMMAND_UNSUPPORTED); }
+            if (cm.gf.tool_offset_set || cm.gf.tool_offset_cancel) { return (STAT_GCODE_MODAL_GROUP_VIOLATION); }
+            cm.gf.tool_offset_set = true;
+            break;
+        case 49:
+            if (cm.gf.tool_offset_set || cm.gf.tool_offset_cancel) { return (STAT_GCODE_MODAL_GROUP_VIOLATION); }
+            cm.gf.tool_offset_cancel = true;
+            break;
+        case 53: SET_NON_MODAL (absolute_override, true);
+        case 54: SET_MODAL (MODAL_GROUP_G12, coord_system, G54);
+        case 55: SET_MODAL (MODAL_GROUP_G12, coord_system, G55);
+        case 56: SET_MODAL (MODAL_GROUP_G12, coord_system, G56);
+        case 57: SET_MODAL (MODAL_GROUP_G12, coord_system, G57);
+        case 58: SET_MODAL (MODAL_GROUP_G12, coord_system, G58);
+        case 59: SET_MODAL (MODAL_GROUP_G12, coord_system, G59);
+        case 61: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G13, path_control, PATH_EXACT_PATH);
+                case 1: SET_MODAL (MODAL_GROUP_G13, path_control, PATH_EXACT_STOP);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 64: SET_MODAL (MODAL_GROUP_G13,path_control, PATH_CONTINUOUS);
+        case 80:
+            if (*g80_on_line) { return (STAT_GCODE_MODAL_GROUP_VIOLATION); }
+            *g80_on_line = true;
+            break; // applied after the line (E152)
+        case 90: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G3, distance_mode, ABSOLUTE_MODE);
+                case 1: SET_ARC_DISTANCE (ABSOLUTE_MODE);       // G90.1: its own mode, not G3 (E152)
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 91: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G3, distance_mode, INCREMENTAL_MODE);
+                case 1: SET_ARC_DISTANCE (INCREMENTAL_MODE);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 92: {
+            switch (_point(value)) {
+                case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_ORIGIN_OFFSETS);
+                case 1: SET_NEXT_ACTION (NEXT_ACTION_RESET_ORIGIN_OFFSETS);
+                case 2: SET_NEXT_ACTION (NEXT_ACTION_SUSPEND_ORIGIN_OFFSETS);
+                case 3: SET_NEXT_ACTION (NEXT_ACTION_RESUME_ORIGIN_OFFSETS);
+                default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        case 93: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, INVERSE_TIME_MODE);
+        case 94: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, UNITS_PER_MINUTE_MODE);
+//        case 95: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, UNITS_PER_REVOLUTION_MODE); // reserved
+        default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
+    }
+    return (status);
+}
+
+// M400 checks the entire normalized block, including any leading N word.
+static stat_t _decode_m_word(float value, uint8_t decimals, const char *buf)
+{
+    if (!(value >= 0 && value <= 999)) {
+        return (STAT_MCODE_COMMAND_UNSUPPORTED);
+    }
+    if ((decimals > 1) || ((decimals == 1) && !_takes_subcode('M', (uint16_t)value))) {
+        return (STAT_MCODE_COMMAND_UNSUPPORTED);
+    }
+    stat_t status = STAT_OK;
+    switch((uint16_t)value) {
+        case 0: case 60:
+                SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_STOP);
+        case 1: SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_OPTIONAL_STOP);
+        case 2: case 30:
+                SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_END);
+        case 3: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_CW);
+        case 4: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_CCW);
+        case 5: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_OFF);
+        case 6: SET_NON_MODAL (tool_change, true);
+        case 7: SET_COOLANT_ON (mist_coolant);
+        case 8: SET_COOLANT_ON (flood_coolant);
+        case 9: SET_MODAL (MODAL_GROUP_M8, flood_coolant, false);
+        case 48: SET_MODAL (MODAL_GROUP_M9, override_enables, true);
+        case 49: SET_MODAL (MODAL_GROUP_M9, override_enables, false);
+        case 50: SET_MODAL (MODAL_GROUP_M9, feed_rate_override_enable, true);
+        case 51: SET_MODAL (MODAL_GROUP_M9, spindle_override_enable, true);
+        case 105: SET_NEXT_ACTION (NEXT_ACTION_GET_ADC);
+        case 114: SET_NEXT_ACTION (NEXT_ACTION_GET_POSITION);
+        case 115: SET_NEXT_ACTION (NEXT_ACTION_GET_FIRMWARE);
+        case 400: {
+                const char *command = buf;
+                if (*command == 'N') {
+                    command++;
+                    if (*command < '0' || *command > '9') {
+                        return (STAT_COMMAND_NOT_ACCEPTED);
+                    }
+                    while (*command >= '0' && *command <= '9') command++;
+                }
+                if ((value != 400) || strcmp_P(command, PSTR("M400"))) {
+                    return (STAT_COMMAND_NOT_ACCEPTED);
+                }
+                SET_NEXT_ACTION (NEXT_ACTION_WAIT_FOR_COMPLETION);
+            }
+        case 201: {
+            switch (_point(value)) {
+                case 3: SET_NEXT_ACTION (NEXT_ACTION_SET_JERK);
+                default: status = STAT_MCODE_COMMAND_UNSUPPORTED;
+            }
+            break;
+        }
+        default: status = STAT_MCODE_COMMAND_UNSUPPORTED;
+    }
+    return (status);
+}
+
 /*
  * _parse_gcode_block() - parses one line of NULL terminated G-Code.
  *
@@ -376,165 +545,8 @@ static stat_t _parse_gcode_block(char *buf)
             words_seen |= word;
         }
 		switch(letter) {
-			case 'G':
-			if (!(value >= 0 && value <= 999)) {
-				status = STAT_GCODE_COMMAND_UNSUPPORTED;
-				break;
-			}
-			if ((decimals > 1) || ((decimals == 1) && !_takes_subcode('G', (uint16_t)value))) {
-				status = STAT_GCODE_COMMAND_UNSUPPORTED;	// e.g. G59.1: not G59 (E150)
-				break;
-			}
-			switch((uint16_t)value) {
-				case 0:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_STRAIGHT_TRAVERSE);
-				case 1:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_STRAIGHT_FEED);
-				case 2:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_CW_ARC);
-				case 3:  SET_MODAL (MODAL_GROUP_G1, motion_mode, MOTION_MODE_CCW_ARC);
-				case 4:  SET_NEXT_ACTION (NEXT_ACTION_DWELL);
-				case 10: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_COORD_DATA);
-				case 17: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_XY);
-				case 18: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_XZ);
-				case 19: SET_MODAL (MODAL_GROUP_G2, select_plane, CANON_PLANE_YZ);
-				case 20: SET_MODAL (MODAL_GROUP_G6, units_mode, INCHES);
-				case 21: SET_MODAL (MODAL_GROUP_G6, units_mode, MILLIMETERS);
-				case 28: {
-					switch (_point(value)) {
-						case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_GOTO_G28_POSITION);
-						case 1: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_G28_POSITION);
-						case 2: SET_NEXT_ACTION (NEXT_ACTION_SEARCH_HOME);
-						case 3: SET_NEXT_ACTION (NEXT_ACTION_SET_ABSOLUTE_ORIGIN);
-						case 4: SET_NEXT_ACTION (NEXT_ACTION_HOMING_NO_SET);
-						default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				case 30: {
-					switch (_point(value)) {
-						case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_GOTO_G30_POSITION);
-						case 1: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_G30_POSITION);
-						default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				case 38: {
-					switch (_point(value)) {
-						case 2: SET_NEXT_ACTION (NEXT_ACTION_STRAIGHT_PROBE);
-						default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				case 40: break;	// ignore cancel cutter radius compensation
-                case 43: {
-					switch (_point(value)) {
-    					case 1: { if (cm.gf.tool_offset_set || cm.gf.tool_offset_cancel) { status = STAT_GCODE_MODAL_GROUP_VIOLATION; break; } cm.gf.tool_offset_set=1; break; }     // set flag for set
-    					default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-                    break;
-                }
-				case 49: { if (cm.gf.tool_offset_set || cm.gf.tool_offset_cancel) { status = STAT_GCODE_MODAL_GROUP_VIOLATION; break; } cm.gf.tool_offset_cancel=1; break; }         // set flag for cancel
-				case 53: SET_NON_MODAL (absolute_override, true);
-				case 54: SET_MODAL (MODAL_GROUP_G12, coord_system, G54);
-				case 55: SET_MODAL (MODAL_GROUP_G12, coord_system, G55);
-				case 56: SET_MODAL (MODAL_GROUP_G12, coord_system, G56);
-				case 57: SET_MODAL (MODAL_GROUP_G12, coord_system, G57);
-				case 58: SET_MODAL (MODAL_GROUP_G12, coord_system, G58);
-				case 59: SET_MODAL (MODAL_GROUP_G12, coord_system, G59);
-				case 61: {
-					switch (_point(value)) {
-						case 0: SET_MODAL (MODAL_GROUP_G13, path_control, PATH_EXACT_PATH);
-						case 1: SET_MODAL (MODAL_GROUP_G13, path_control, PATH_EXACT_STOP);
-						default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				case 64: SET_MODAL (MODAL_GROUP_G13,path_control, PATH_CONTINUOUS);
-				case 80: { if (g80_on_line) { status = STAT_GCODE_MODAL_GROUP_VIOLATION; } g80_on_line = true; break; }	// applied after the line (E152)
-				case 90: {
-    				switch (_point(value)) {
-        				case 0: SET_MODAL (MODAL_GROUP_G3, distance_mode, ABSOLUTE_MODE);
-        				case 1: SET_ARC_DISTANCE (ABSOLUTE_MODE);		// G90.1: its own mode, not G3 (E152)
-        				default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-    				}
-    				break;
-				}
-				case 91: {
-    				switch (_point(value)) {
-        				case 0: SET_MODAL (MODAL_GROUP_G3, distance_mode, INCREMENTAL_MODE);
-        				case 1: SET_ARC_DISTANCE (INCREMENTAL_MODE);
-        				default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-    				}
-    				break;
-				}
-				case 92: {
-					switch (_point(value)) {
-						case 0: SET_MODAL (MODAL_GROUP_G0, next_action, NEXT_ACTION_SET_ORIGIN_OFFSETS);
-						case 1: SET_NEXT_ACTION (NEXT_ACTION_RESET_ORIGIN_OFFSETS);
-						case 2: SET_NEXT_ACTION (NEXT_ACTION_SUSPEND_ORIGIN_OFFSETS);
-						case 3: SET_NEXT_ACTION (NEXT_ACTION_RESUME_ORIGIN_OFFSETS);
-						default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				case 93: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, INVERSE_TIME_MODE);
-				case 94: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, UNITS_PER_MINUTE_MODE);
-//				case 95: SET_MODAL (MODAL_GROUP_G5, feed_rate_mode, UNITS_PER_REVOLUTION_MODE); // reserved
-				default: status = STAT_GCODE_COMMAND_UNSUPPORTED;
-			}
-			break;
-
-			case 'M':
-			if (!(value >= 0 && value <= 999)) {
-				status = STAT_MCODE_COMMAND_UNSUPPORTED;
-				break;
-			}
-			if ((decimals > 1) || ((decimals == 1) && !_takes_subcode('M', (uint16_t)value))) {
-				status = STAT_MCODE_COMMAND_UNSUPPORTED;	// e.g. M3.1: not M3 (E150)
-				break;
-			}
-			switch((uint16_t)value) {
-				case 0: case 60:
-						SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_STOP);
-				case 1: SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_OPTIONAL_STOP);
-				case 2: case 30:
-						SET_MODAL (MODAL_GROUP_M4, program_flow, PROGRAM_END);
-				case 3: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_CW);
-				case 4: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_CCW);
-				case 5: SET_MODAL (MODAL_GROUP_M7, spindle_mode, SPINDLE_OFF);
-				case 6: SET_NON_MODAL (tool_change, true);
-				case 7: SET_COOLANT_ON (mist_coolant);
-				case 8: SET_COOLANT_ON (flood_coolant);
-				case 9: SET_MODAL (MODAL_GROUP_M8, flood_coolant, false);
-                case 48: SET_MODAL (MODAL_GROUP_M9, override_enables, true);
-                case 49: SET_MODAL (MODAL_GROUP_M9, override_enables, false);
-                case 50: SET_MODAL (MODAL_GROUP_M9, feed_rate_override_enable, true);
-                case 51: SET_MODAL (MODAL_GROUP_M9, spindle_override_enable, true);
-                case 105: SET_NEXT_ACTION (NEXT_ACTION_GET_ADC);
-				case 114: SET_NEXT_ACTION (NEXT_ACTION_GET_POSITION);
-				case 115: SET_NEXT_ACTION (NEXT_ACTION_GET_FIRMWARE);
-				case 400: {
-                        const char *command = buf;
-                        if (*command == 'N') {
-                            command++;
-                            if (*command < '0' || *command > '9') {
-                                return (STAT_COMMAND_NOT_ACCEPTED);
-                            }
-                            while (*command >= '0' && *command <= '9') command++;
-                        }
-                        if ((value != 400) || strcmp_P(command, PSTR("M400"))) {
-                            return (STAT_COMMAND_NOT_ACCEPTED);
-                        }
-                        SET_NEXT_ACTION (NEXT_ACTION_WAIT_FOR_COMPLETION);
-                    }
-				case 201: {
-					switch (_point(value)) {
-						case 3: SET_NEXT_ACTION (NEXT_ACTION_SET_JERK);
-						default: status = STAT_MCODE_COMMAND_UNSUPPORTED;
-					}
-					break;
-				}
-				default: status = STAT_MCODE_COMMAND_UNSUPPORTED;
-			}
-			break;
+			case 'G': status = _decode_g_word(value, decimals, &g80_on_line); break;
+			case 'M': status = _decode_m_word(value, decimals, buf); break;
 
 			case 'T': if (!(value >= 0) || (value > TOOL_SELECT_MAX) || (value != trunc(value))) { status = STAT_T_WORD_IS_INVALID; break; }	// T40 was tool 8, T256 tool 0 (E154)
 					  SET_NON_MODAL (tool_select, (uint8_t)value);

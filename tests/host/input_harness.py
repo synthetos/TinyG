@@ -4,7 +4,7 @@ import os
 import shutil
 import re
 import subprocess
-from source_extract import function
+from source_extract import function, gcode_decoders
 
 ROOT = Path(__file__).resolve().parents[2]
 FW = Path(os.environ.get('TINYG_FIRMWARE', ROOT / 'firmware/tinyg'))
@@ -46,7 +46,7 @@ static int input_machine_state(void) {
     if kind == 'gcode':
         source = (FW / 'gcode_parser.c').read_text()
         code = pre + '\n'.join(x for x in source.splitlines() if x.startswith('#define SET_')) + '\n'
-        for name in ['_normalize_gcode_block', '_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', '_parse_gcode_block']:
+        for name in ['_normalize_gcode_block', '_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', *gcode_decoders(source), '_parse_gcode_block']:
             code += extract(source, name, 'gcode_parser.c')
         code += r'''
 #line 1 "input_fixture.c"

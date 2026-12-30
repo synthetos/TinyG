@@ -11,7 +11,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, gcode_decoders
 
 ROOT = Path(__file__).resolve().parents[2]
 FIRMWARE = Path(os.environ.get('TINYG_FIRMWARE', ROOT/'firmware/tinyg'))
@@ -21,7 +21,7 @@ class ModalGroups(unittest.TestCase):
     def test_modal_group_rules(self):
         source = (FIRMWARE/'gcode_parser.c').read_text()
         definitions = []
-        for name in ['_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', '_parse_gcode_block']:
+        for name in ['_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', *gcode_decoders(source), '_parse_gcode_block']:
             sig = r'static (?:stat_t|uint8_t|bool) ' + name + r'\([^;{}]*\)\s*\{'
             match = re.search(sig, source)
             if match is None and name == '_takes_subcode':
@@ -81,6 +81,14 @@ int main(void) {
     expect("G80G1X1F100", C, STAT_OK);  assert(cm.gn.motion_mode == MOTION_MODE_STRAIGHT_FEED);
     expect("G80", T, STAT_OK);  assert(cm.gn.motion_mode == C);
     expect("G80G80", T, V);  expect("G0G1G80X1", T, V);
+    /* Word decoders share block state. Validate before reporting duplicate parameters. */
+    expect("G80M7G0X1", C, STAT_OK);  assert(cm.gn.motion_mode == T && cm.gn.mist_coolant);
+    expect("G80M7G80", T, V);
+    expect("G80X1X2", T, STAT_GCODE_AXIS_CANNOT_BE_PRESENT);
+    /* M400 checks the full block, even when the scanner has consumed a prefix. */
+    expect("N123M400", T, STAT_OK);  assert(cm.gn.next_action == NEXT_ACTION_WAIT_FOR_COMPLETION);
+    expect("G90M400", T, STAT_COMMAND_NOT_ACCEPTED);
+    expect("M400G90", T, STAT_COMMAND_NOT_ACCEPTED);
     /* axis words used by other codes while G80 is in effect */
     expect("G43.1Z1", C, STAT_OK);  expect("G92Z0", C, STAT_OK);
     /* separately tracked modes (review): arc distance is not G3; G43.1/G49 and G53 with group 0 */
