@@ -45,7 +45,7 @@ int main(void){
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'target.c';p.write_text(code);exe=p.with_suffix('')
             fixture=Path(__file__).parent/'planner_startup'
-            subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L','-I'+str(fixture),'-I'+str(ROOT),str(p),'-lm','-o',str(exe)],check=True)
+            subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE','-I'+str(fixture),'-I'+str(ROOT),str(p),'-lm','-o',str(exe)],check=True)
             r=subprocess.run([str(exe)],capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr)
     def test_configured_setter(self):
         table=(ROOT/'config_app.c').read_text()
@@ -94,5 +94,5 @@ int main(void) {
 '''.replace('SETTER',setter)
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'check.c';p.write_text(code);exe=Path(d)/'check'
-            subprocess.run(['cc','-std=c99','-fsanitize=address,undefined','-fstrict-flex-arrays=3',str(p),'-o',str(exe)],check=True)
+            subprocess.run(['cc','-std=c99','-D_DEFAULT_SOURCE','-fsanitize=address,undefined','-fstrict-flex-arrays=3',str(p),'-o',str(exe)],check=True)
             subprocess.run([str(exe)],check=True)

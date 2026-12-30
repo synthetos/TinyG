@@ -120,7 +120,7 @@ int main(void){
 '''
   with tempfile.TemporaryDirectory() as d:
    c=Path(d)/'prep.c';c.write_text(code);exe=c.with_suffix('')
-   p=subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L','-include','tgmath.h','-I'+str(tags.FIXTURE),'-I'+str(tags.FIRMWARE),str(c),'-lm','-o',str(exe)],capture_output=True,text=True)
+   p=subprocess.run(['cc','-std=gnu99','-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE','-include','tgmath.h','-I'+str(tags.FIXTURE),'-I'+str(tags.FIRMWARE),str(c),'-lm','-o',str(exe)],capture_output=True,text=True)
    self.assertEqual(p.returncode,0,p.stderr)
    p=subprocess.run([str(exe)],capture_output=True,text=True);self.assertEqual(p.returncode,0,p.stderr)
 if __name__=='__main__':unittest.main()

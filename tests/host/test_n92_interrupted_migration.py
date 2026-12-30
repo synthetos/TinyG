@@ -303,7 +303,7 @@ class InterruptedMasterMigration(unittest.TestCase):
             exe = Path(d) / "check"
             c.write_text(code)
             subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-Wno-unused-function", "-fsanitize=address,undefined",
-                            str(c), "-o", str(exe)], check=True)
+                            str(c), "-lm", "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
     def test_every_byte_cut_resumes_to_the_same_settings(self):

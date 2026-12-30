@@ -52,7 +52,7 @@ int main(void) {
     with tempfile.TemporaryDirectory(prefix='hold-replan-') as directory:
         src=Path(directory)/'bench.c'; exe=Path(directory)/'bench'
         src.write_text(code)
-        command=['cc','-std=gnu99','-O2','-funsigned-char','-D_POSIX_C_SOURCE=200809L',
+        command=['cc','-std=gnu99','-O2','-funsigned-char','-D_POSIX_C_SOURCE=200809L', '-D_DEFAULT_SOURCE',
                  '-include','tgmath.h','-I'+str(FIXTURE),'-I'+str(FW),str(src),
                  *[str(FW/f) for f in ('planner.c','plan_line.c','plan_zoid.c','util.c')],
                  '-lm','-o',str(exe)]

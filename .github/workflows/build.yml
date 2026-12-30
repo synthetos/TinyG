@@ -11,16 +11,43 @@ permissions:
   contents: write
 
 jobs:
+  # Hardware-free checks: firmware host tests (C extracted from the firmware, built with sanitizers; some also
+  # compile with avr-gcc) and the HIL harness offline tests. Board tests run on the bench, not here.
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # host tests read older revisions (edge-0.97-final, 998c02eb) with git show
+
+      - name: Install AVR toolchain (pinned, tools/avr-toolchain)
+        run: tools/avr-toolchain/install-apt.sh
+
+      - name: Firmware host tests
+        working-directory: tests/host
+        run: python3 -I -m unittest discover -s . -t .
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: zsh (the night-loop scripts the offline tests source are zsh)
+        run: sudo apt-get install -y --no-install-recommends zsh
+
+      - name: HIL harness offline tests
+        working-directory: tests/hil
+        run: |
+          uv sync --extra mso
+          uv run pytest -q tests/test_harness_offline.py tests/test_*_offline.py
+
   build:
+    needs: test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install AVR toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-avr avr-libc binutils-avr
-          avr-gcc --version | head -1
+      - name: Install AVR toolchain (pinned, tools/avr-toolchain)
+        run: tools/avr-toolchain/install-apt.sh
 
       - name: Build
         working-directory: firmware/tinyg
@@ -73,7 +100,7 @@ jobs:
           cat > notes.md <<NOTES
           TinyG firmware build $BUILD for the TinyG v8 board (ATxmega192A3).
 
-          Built by CI with avr-gcc from the tagged source using \`firmware/tinyg/Makefile\`.
+          Built by CI with the pinned avr-gcc 7.3.0 from the tagged source using \`firmware/tinyg/Makefile\`.
           Flash \`tinyg-$BUILD.hex\` with the xboot bootloader (see the wiki), e.g.:
 
               avrdude -p x192a3 -c avr109 -b 115200 -P <port> -U flash:w:tinyg-$BUILD.hex
