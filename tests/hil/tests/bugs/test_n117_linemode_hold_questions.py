@@ -7,7 +7,7 @@ at used_base - which the G-code waiting behind the full planner holds. Each such
 the 12 line slots until one is left; a G-code line (a host's bootloader check, ESC 'S' LF) then takes it
 and no further input is read until '%'. Seen in Run testing after a USB reconnect during a pause.
 
-Line mode, hold with three lines waiting, then 48 questions split across two writes, then ESC S LF, then
+Line mode, hold with up to three lines waiting (three are sent; the planner may take some before the hold), then 48 questions split across two writes, then ESC S LF, then
 12 more questions: every question must be answered, and f[2] must not fall while the hold lasts.
 """
 import json
