@@ -131,12 +131,12 @@ class JsonSerializeBounds(unittest.TestCase):
         if not cc:
             self.skipTest("host C compiler not installed")
         util = (ROOT / "firmware/tinyg/util.c").read_text()
-        parser = (ROOT / "firmware/tinyg/json_parser.c").read_text()
+        serializer = (ROOT / "firmware/tinyg/json_serialize.c").read_text()
         code = (PRELUDE + function(util, r"char \*strcat_string\([^;{}]*\)\s*\n")
-                + function(parser, r"static char \*_serialize_string\([^;{}]*\)(?=\s*\{)")
-                + function(parser, r"int16_t json_serialize\([^;{}]*\)(?=\s*\{)")
-                + function(parser, r"char \*json_relax\([^;{}]*\)(?=\s*\{)")
-                + function(parser, r"void json_print_response\([^;{}]*\)(?=\s*\{)")
+                + function(serializer, r"static char \*_serialize_string\([^;{}]*\)(?=\s*\{)")
+                + function(serializer, r"int16_t json_serialize\([^;{}]*\)(?=\s*\{)")
+                + function(serializer, r"char \*json_relax\([^;{}]*\)(?=\s*\{)")
+                + function(serializer, r"void json_print_response\([^;{}]*\)(?=\s*\{)")
                 + EXERCISE)
         with tempfile.TemporaryDirectory(prefix="tinyg-e102-") as tmp:
             c, exe = pathlib.Path(tmp) / "bounds.c", pathlib.Path(tmp) / "bounds"

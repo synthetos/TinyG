@@ -15,7 +15,8 @@ class LiteralOutput(unittest.TestCase):
     def test_completed_messages_are_not_format_strings(self):
         report = (ROOT / 'firmware/tinyg/report.c').read_text()
         text = (ROOT / 'firmware/tinyg/text_parser.c').read_text()
-        js = (ROOT / 'firmware/tinyg/json_parser.c').read_text()
+        parser = (ROOT / 'firmware/tinyg/json_parser.c').read_text()
+        js = (ROOT / 'firmware/tinyg/json_serialize.c').read_text()
         code = r'''
 #include <stdio.h>
 #include <string.h>
@@ -82,7 +83,7 @@ int main(void) {
         self.assertEqual(lines[2], 'tinyg [mm] ok> 50% %s %n %%')
         self.assertEqual(json.loads(lines[3])['msg'], '50% %s %n %%')
         # These modules emit completed strings, never caller-controlled printf formats.
-        for source in (report, text, js):
+        for source in (report, text, parser, js):
             self.assertIsNone(re.search(r'\bprintf\(\s*[^"\s]', source))
 
 

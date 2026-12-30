@@ -287,6 +287,9 @@
     <Compile Include="json_parser.c">
       <SubType>compile</SubType>
     </Compile>
+    <Compile Include="json_serialize.c">
+      <SubType>compile</SubType>
+    </Compile>
     <Compile Include="json_parser.h">
       <SubType>compile</SubType>
     </Compile>

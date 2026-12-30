@@ -33,14 +33,14 @@ cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::max_clear_back
 cppcheck cycle_homing.c: warning: Either the condition '(axis=_get_next_axis(axis))<0' is redundant or the array 'cm.a[6]' is accessed at index -1, which is out of bounds. [negativeIndex] | if (fp_ZERO(cm.a[axis].search_velocity)) {
 cppcheck cycle_homing.c: warning: Either the condition '(axis=_get_next_axis(axis))<0' is redundant or the array 'cm.homed[6]' is accessed at index -1, which is out of bounds. [negativeIndex] | cm.homed[axis] = false;
 cppcheck gcode_parser.c: style: Redundant condition: cm.gf.flood_coolant. 'A || (A && B)' is equivalent to 'A' [redundantCondition] | case 8: SET_COOLANT_ON (flood_coolant);
-cppcheck json_parser.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | case TYPE_DATA :    {   uint32_t *v = (uint32_t*)&nv->value_flt;
 cppcheck json_parser.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
-cppcheck json_parser.c: style: Condition 'nv->depth==prev_depth' is always true [knownConditionTrueFalse] | else if (nv->depth == prev_depth) {
 cppcheck json_parser.c: style: Local variable 'typesafe' shadows outer argument [shadowArgument] | bool typesafe = nv_group_is_typesafe(nv->token); // deal with typesafe exceptions
 cppcheck json_parser.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t json_set_jv(nvObj_t *nv)
 cppcheck json_parser.c: style: Redundant initialization for 'tok'. The initialized value is overwritten before it is read. [redundantInitialization] | tok = _next_token(str);
-cppcheck json_parser.c: style: The scope of the variable 'nv_type' can be reduced. [variableScope] | nvType nv_type;
-cppcheck json_parser.c: style: Variable 'out_max' can be declared as pointer to const [constVariablePointer] | char *out_max = out_buf + out_size - 16;        // 16 is a pad to allow value expansion & closing, but ...
+cppcheck json_serialize.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | case TYPE_DATA :    {   uint32_t *v = (uint32_t*)&nv->value_flt;
+cppcheck json_serialize.c: style: Condition 'nv->depth==prev_depth' is always true [knownConditionTrueFalse] | else if (nv->depth == prev_depth) {
+cppcheck json_serialize.c: style: The scope of the variable 'nv_type' can be reduced. [variableScope] | nvType nv_type;
+cppcheck json_serialize.c: style: Variable 'out_max' can be declared as pointer to const [constVariablePointer] | char *out_max = out_buf + out_size - 16;        // 16 is a pad to allow value expansion & closing, but ...
 cppcheck plan_exec.c: style: Local variable 'ov_runtime_snapshot_valid' shadows outer variable [shadowVariable] | extern volatile bool ov_runtime_snapshot_valid;
 cppcheck plan_line.c: style: Parameter 'offset' can be declared as const array [constParameter] | void mp_set_runtime_work_offset(float offset[]) { copy_vector(mr.gm.work_offset, offset);}
 cppcheck plan_line.c: style: Variable 'next' can be declared as pointer to const [constVariablePointer] | mpBuf_t *next = mb.r->nx;
