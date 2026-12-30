@@ -17,6 +17,7 @@ def _input(tg, n):
 
 
 @pytest.mark.matrix("switch-types")
+@pytest.mark.settings(xsn=1)                # X min enabled as a homing switch, whatever the bench has
 def test_close_and_open_x_min_is_seen_by_firmware(tg, switches):
     before = _input(tg, 1)
     switches.close("x", "min")
@@ -29,6 +30,7 @@ def test_close_and_open_x_min_is_seen_by_firmware(tg, switches):
 
 
 @pytest.mark.profile("switches-no")
+@pytest.mark.settings(xsx=1)                # X max homing-only: a limit there would alarm the move it watches
 def test_mounted_switch_follows_position(tg, switches, record):
     switches.mount("x", "max", at=0.5)
     tg.send_gcode("G91 G1 X1 F120", check=True, allow="1 mm X move across a software switch")
