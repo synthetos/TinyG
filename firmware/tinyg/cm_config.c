@@ -31,6 +31,7 @@
 #include "cm_internal.h"
 #include "controller.h"
 #include "planner.h"
+#include "runtime.h"
 #include "stepper.h"
 #include "hardware.h"
 #include "util.h"
@@ -626,3 +627,47 @@ stat_t cm_run_joga(nvObj_t *nv)
 	cm_jogging_cycle_start(AXIS_A);
 	return (STAT_OK);
 }
+
+/*
+ * _relative_jog_limit() - longest distance from rest to rest that takes at most RELATIVE_JOG_MINUTES
+ * _run_relative_jog()   - queue one relative move, shortened to that distance if it is longer
+ * cm_run_jogdx/y/z()    - {"jogdx":0.1}: 0.1 mm from here, in mm whatever the G-code units (issue #289)
+ *
+ *	A jog that is too long for the time is cut off, not refused, so the machine never keeps moving long
+ *	after the operator stopped asking. The reply holds the accepted distance.
+ *
+ *	With jerk J, a ramp between rest and V takes 2*sqrt(V/J), and its mean speed is V/2. A move of time T
+ *	with no cruise reaches V = J*T^2/16; the axis speed or its motor's step rate can be lower. Either way
+ *	the distance is V * (T - 2*sqrt(V/J)).
+ */
+#define RELATIVE_JOG_MINUTES (0.335f / 60)			// at rest within 350 ms, with time to parse and load the move
+
+static float __attribute__((noinline)) _relative_jog_limit(const uint8_t axis)	// its stack is free again before the move is planned
+{
+	float jerk = cm.a[axis].jerk_max * JERK_MULTIPLIER;
+	float velocity = min(cm.a[axis].velocity_max, jerk * square(RELATIVE_JOG_MINUTES) / 16);
+	float one_mm[AXES] = { 0 };
+	one_mm[axis] = 1;
+	float motor_time = st_get_move_time(one_mm);	// minutes per mm at the highest step rate; 0 with no motor
+	if (velocity * motor_time > 1) {
+		velocity = 1 / motor_time;
+	}
+	return (velocity * (RELATIVE_JOG_MINUTES - 2 * sqrt(velocity / jerk)));
+}
+
+static stat_t _run_relative_jog(nvObj_t *nv, const uint8_t axis)
+{
+	ritorno(_jog_allowed());
+	// Not out of a feedhold: the model position is then the end of the held queue, not where the tool is.
+	if ((cm.hold_state != FEEDHOLD_OFF) || rt.job || (cm.a[axis].axis_mode == AXIS_DISABLED)) {
+		return (STAT_COMMAND_NOT_ACCEPTED);
+	}
+	float limit = _relative_jog_limit(axis);
+	nv->value_flt = max(-limit, min(limit, nv->value_flt));
+	nv->valuetype = TYPE_FLOAT;
+	return (cm_relative_traverse(axis, nv->value_flt));
+}
+
+stat_t cm_run_jogdx(nvObj_t *nv) { return (_run_relative_jog(nv, AXIS_X)); }
+stat_t cm_run_jogdy(nvObj_t *nv) { return (_run_relative_jog(nv, AXIS_Y)); }
+stat_t cm_run_jogdz(nvObj_t *nv) { return (_run_relative_jog(nv, AXIS_Z)); }

@@ -832,6 +832,9 @@ stat_t cm_run_jogx(nvObj_t *nv);		// start jogging cycle for x
 stat_t cm_run_jogy(nvObj_t *nv);		// start jogging cycle for y
 stat_t cm_run_jogz(nvObj_t *nv);		// start jogging cycle for z
 stat_t cm_run_joga(nvObj_t *nv);		// start jogging cycle for a
+stat_t cm_run_jogdx(nvObj_t *nv);		// one relative move of x
+stat_t cm_run_jogdy(nvObj_t *nv);		// one relative move of y
+stat_t cm_run_jogdz(nvObj_t *nv);		// one relative move of z
 
 stat_t cm_get_am(nvObj_t *nv);			// get axis mode
 stat_t cm_set_am(nvObj_t *nv);			// set axis mode
