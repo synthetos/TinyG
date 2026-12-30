@@ -709,6 +709,7 @@ stat_t cm_resume_origin_offsets(void);                                      // G
 
 // Free Space Motion (4.3.4)
 stat_t cm_straight_traverse(const float target[], const bool flags[]);      // G0
+stat_t cm_relative_traverse(const uint8_t axis, const float distance);	// jogdx, jogdy, jogdz
 stat_t cm_cancel_motion_mode(void);                                         // G80
 stat_t cm_set_g28_position(void);								            // G28.1
 stat_t cm_goto_g28_position(const float target[], const bool flags[]);      // G28

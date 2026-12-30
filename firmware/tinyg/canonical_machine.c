@@ -335,6 +335,40 @@ stat_t cm_straight_traverse(const float target[], const bool flags[])
 }
 
 /*
+ * cm_relative_traverse() - one axis at traverse speed, relative, in machine coordinates (issue #289)
+ *
+ *	Starts from the model position, so G90/G91, work offsets and G92 do not apply. The modes it plans with
+ *	are put back, so the G-code state is as it was. The move is queued as two halves: a second block starts
+ *	the first at once instead of after PLANNER_STARTUP_MS. They must join without a stop, also in G61.1.
+ *	The endpoint is tested before the first half is queued. The caller checks that nothing is queued.
+ */
+stat_t cm_relative_traverse(const uint8_t axis, const float distance)
+{
+	float target[AXES];
+	bool flags[AXES] = { false };
+	flags[axis] = true;
+	copy_vector(target, cm.gmx.position);
+	float endpoint = target[axis] + distance;
+	target[axis] = endpoint;
+	stat_t status = cm_test_soft_limits(target);
+	if (status != STAT_OK) {
+		return (cm_alarm(status, cs.saved_buf));
+	}
+	uint8_t saved_motion_mode = cm.gm.motion_mode;
+	uint8_t saved_path_control = cm.gm.path_control;
+	cm.gm.path_control = PATH_CONTINUOUS;
+	target[axis] -= distance / 2;
+	status = _straight_traverse(target, flags, true);
+	if (status == STAT_OK) {
+		target[axis] = endpoint;
+		status = _straight_traverse(target, flags, true);
+	}
+	cm.gm.motion_mode = saved_motion_mode;
+	cm.gm.path_control = saved_path_control;
+	return (status);
+}
+
+/*
  * cm_set_g28_position()  - G28.1
  * cm_goto_g28_position() - G28
  * cm_set_g30_position()  - G30.1
