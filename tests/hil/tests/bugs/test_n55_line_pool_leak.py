@@ -15,7 +15,11 @@ def _setup(tg,keep):
             tg.set(token,value,allow='line-pool ownership regression')
     tg.send_gcode('M2',check=True)
     tg.wait_idle(timeout=5)
-    assert tg.get('rx')==10
+    # Idle credits as a JSON read sees them: the pool less the read itself, and before 450.08 also the
+    # buffer opened above it (11 since N117 answers a finished control line before opening another)
+    idle=tg.get('rx')
+    assert idle in (10,11),f'unexpected idle RX credits {idle}'
+    return idle
 
 
 def _overtake(tg,control):
@@ -53,24 +57,24 @@ def _overtake(tg,control):
     '{"rt":{"hb":0}}', '$HZ',
 ],ids=['plain-json-get','status-get','runtime-get','runtime-set','text-error'])
 def test_priority_line_returns_its_credit(tg,keep,record,control):
-    _setup(tg,keep)
+    idle=_setup(tg,keep)
     try:
         after=_overtake(tg,control)
-        record('line_pool',{'control':control,'before':10,'after':after})
-        assert after==10,'reclaimed priority line did not return its RX credit'
+        record('line_pool',{'control':control,'before':idle,'after':after})
+        assert after==idle,'reclaimed priority line did not return its RX credit'
     finally:
         tg.reset()
 
 
 @pytest.mark.bug('N55',on=[])
 def test_repeated_overtakes_leave_credit_for_next_stream(tg,keep,record):
-    _setup(tg,keep)
+    idle=_setup(tg,keep)
     try:
-        counts=[10]
+        counts=[idle]
         for _ in range(10):
             counts.append(_overtake(tg,'{"stat":null}'))
         record('line_pool_exhaustion',counts)
-        assert counts==[10]*11,'idle RX credits leaked toward zero across jobs'
+        assert counts==[idle]*11,'idle RX credits leaked toward zero across jobs'
         result=sender.stream(tg,['G4 P0.001'],'line',timeout=5)
         record('next_stream',{'acked':result.acked})
         assert result.acked==1
