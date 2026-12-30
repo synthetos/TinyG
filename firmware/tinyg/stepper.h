@@ -439,6 +439,7 @@ stat_t stepper_test_assertions(void);
 uint8_t st_runtime_isbusy(void);
 uint8_t st_fl_record_pending(void);
 bool st_aline_in_flight(void);
+bool st_configuration_busy(void);			// motor geometry may not change now (stepper_config.c)
 void st_cycle_start(void);
 void st_cycle_end(void);
 stat_t st_clc(nvObj_t *nv);

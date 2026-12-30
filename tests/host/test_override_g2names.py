@@ -1,5 +1,5 @@
 """Public override settings are ordinary RAM-only configuration entries."""
-from source_extract import canonical_machine_source
+from source_extract import canonical_machine_source, config_source
 from pathlib import Path
 import re
 import unittest
@@ -43,7 +43,7 @@ class OverrideNames(unittest.TestCase):
                               'stat_t rt_set_grp(nvObj_t *);stat_t rt_set_mfo(nvObj_t *);stat_t ov_set_mfo(nvObj_t *);')
             code=code.replace('return i==10?rt_set_grp:i==11?tracked_set:',
                               'return i==13?ov_set_mfoe:i==14?ov_set_m48e:i==15?set_nul:i==16?rt_set_mfe:i==12?ov_set_mfo:i==10?rt_set_grp:i==11?tracked_set:')
-            persist=function((FW/'config.c').read_text(),r'stat_t nv_persist\(')
+            persist=function(config_source(FW),r'stat_t nv_persist\(')
             code=code.replace('stat_t nv_persist(nvObj_t *n) { (void)n;return STAT_OK; }',
                 'static unsigned writes;\nbool nv_index_lt_groups(index_t i){return nv_index_is_single(i);}\n'
                 'stat_t write_persistent_value(nvObj_t*n){writes++;return STAT_OK;}\n'+persist)

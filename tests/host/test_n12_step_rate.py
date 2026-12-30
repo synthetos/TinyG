@@ -8,7 +8,7 @@ rounding and the bounded following-error correction; retain requested F.
 from pathlib import Path
 import re,subprocess,tempfile,unittest
 import test_feed_limit_tags as tags
-from source_extract import canonical_machine_source, function
+from source_extract import canonical_machine_source, function, stepper_source
 ROOT=Path(__file__).resolve().parents[2]
 FREQ=re.search(r'^#define FREQUENCY_DDA.*$',(ROOT/'firmware/tinyg/hardware.h').read_text(),re.M).group()+'\n'
 class StepRate(unittest.TestCase):
@@ -16,7 +16,7 @@ class StepRate(unittest.TestCase):
   code=tags.CHECK[:tags.CHECK.index('int main(void) {')].replace('float st_get_move_time(const float axis_length[]) { return 0; }','')
   if 'stConfig_t st_cfg;' not in code:code+='\nstConfig_t st_cfg;\n'
   code+='\n'+FREQ
-  stepper=(ROOT/'firmware/tinyg/stepper.c').read_text()
+  stepper=stepper_source(ROOT/'firmware/tinyg')
   if 'float st_get_move_time(' in stepper:
    code+='static float motor_time_per_unit[AXES];static uint8_t motor_time_axes[AXES],motor_time_groups;\n'+function(stepper,r'void st_refresh_move_time\(')+function(stepper,r'float st_get_move_time\(')
   code+=function(stepper,r'static int8_t _get_motor\(')+function(stepper,r'static void _set_motor_steps_per_unit\(')
@@ -92,7 +92,7 @@ stat_t cm_panic_P(stat_t status,const char *msg){return status;}
   code=FREQ+code
   util=(ROOT/'firmware/tinyg/util.c').read_text()
   code+=function(util,r'float min3\(')+function(util,r'float max3\(')
-  code+=function((ROOT/'firmware/tinyg/stepper.c').read_text(),r'stat_t st_prep_line\(')
+  code+=function(stepper_source(ROOT/'firmware/tinyg'),r'stat_t st_prep_line\(')
   code+=r'''
 int main(void){
  float err[MOTORS]={0},steps[MOTORS]={0};

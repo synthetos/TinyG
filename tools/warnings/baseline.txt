@@ -10,21 +10,17 @@ cppcheck cm_coords.c: style: The if condition is the same as the previous if con
 cppcheck cm_modal.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_feed_permission' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_feed_permission(float *value, bool *flags)
 cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
 cppcheck config.c: portability: Casting from float * to unsigned long * is not portable due to different binary data representations on different platforms. [invalidPointerCast] | uint32_t *v = (uint32_t*)&nv->value_flt;
-cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
-cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_prev(nvObj_t *nv) { return (nv->pv); }
-cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_current(nvObj_t *nv)
-cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_legacy(nvObj_t *nv)
-cppcheck config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_master(nvObj_t *nv)
-cppcheck config.c: style: Parameter 'parent' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_reset_nv_list(char *parent)
 cppcheck config.c: style: The scope of the variable 'c' can be reduced. [variableScope] | char c;
 cppcheck config.c: style: Variable 'parent' can be declared as pointer to const [constVariablePointer] | char *parent = nv->token;				        // token in the parent nv object is the group
 cppcheck config.c: style: Variable 'v' can be declared as pointer to const [constVariablePointer] | uint32_t *v = (uint32_t*)&nv->value_flt;
-cppcheck config.c: warning: Null pointer dereference: nv [ctunullpointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
 cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static stat_t _set_comm_helper(nvObj_t *nv, uint32_t yes, uint32_t no)
 cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_baud' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_baud(nvObj_t *nv)
 cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_legacy_arc_length' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_legacy_arc_length(nvObj_t *nv)
 cppcheck config_app.c: style: Parameter 'nv' can be declared as pointer to const. However it seems that 'set_legacy_zero' is a callback function, if 'nv' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static stat_t set_legacy_zero(nvObj_t *nv)
 cppcheck config_app.c: style: Variable 'rd' can be declared as pointer to const [constVariablePointer] | char *rd = strtok(list, ",");               // initialize strtok & get pointer for csv item parsing
+cppcheck config_nvm.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_current(nvObj_t *nv)
+cppcheck config_nvm.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_legacy(nvObj_t *nv)
+cppcheck config_nvm.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static bool _nvm_layout_is_master(nvObj_t *nv)
 cppcheck cycle_feedhold.c: style: Local variable 'saved_sreg' shadows outer variable [shadowVariable] | uint8_t saved_sreg = SREG;
 cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::direction' is never used. [unusedStructMember] | float direction;				// set to 1 for positive (max), -1 for negative (to min);
 cppcheck cycle_homing.c: style: struct member 'hmHomingSingleton::homing_closed' is never used. [unusedStructMember] | uint8_t homing_closed;			// 0=open, 1=closed
@@ -41,6 +37,10 @@ cppcheck json_parser.c: style: Parameter 'nv' can be declared as pointer to cons
 cppcheck json_parser.c: style: Redundant initialization for 'tok'. The initialized value is overwritten before it is read. [redundantInitialization] | tok = _next_token(str);
 cppcheck json_parser.c: style: The scope of the variable 'nv_type' can be reduced. [variableScope] | nvType nv_type;
 cppcheck json_parser.c: style: Variable 'out_max' can be declared as pointer to const [constVariablePointer] | char *out_max = out_buf + out_size - 16;        // 16 is a pad to allow value expansion & closing, but ...
+cppcheck nv_list.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
+cppcheck nv_list.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_prev(nvObj_t *nv) { return (nv->pv); }
+cppcheck nv_list.c: style: Parameter 'parent' can be declared as pointer to const [constParameterPointer] | nvObj_t *nv_reset_nv_list(char *parent)
+cppcheck nv_list.c: warning: Null pointer dereference: nv [ctunullpointer] | nvObj_t *nv_next(nvObj_t *nv) { return (nv->nx); }
 cppcheck plan_exec.c: style: Local variable 'ov_runtime_snapshot_valid' shadows outer variable [shadowVariable] | extern volatile bool ov_runtime_snapshot_valid;
 cppcheck plan_line.c: style: Parameter 'offset' can be declared as const array [constParameter] | void mp_set_runtime_work_offset(float offset[]) { copy_vector(mr.gm.work_offset, offset);}
 cppcheck plan_line.c: style: Variable 'next' can be declared as pointer to const [constVariablePointer] | mpBuf_t *next = mb.r->nx;
@@ -58,9 +58,9 @@ cppcheck spindle.c: style: Parameter 'p' can be declared as pointer to const [co
 cppcheck spindle.c: style: Parameter 'value' can be declared as pointer to const. However it seems that '_exec_spindle_speed' is a callback function, if 'value' is declared with const you might also need to cast function pointer(s). [constParameterCallback] | static void _exec_spindle_speed(float *value, bool *flags)
 cppcheck stepper.c: style: Parameter 'following_error' can be declared as const array [constParameter] | stat_t st_prep_line(float travel_steps[], float following_error[], float segment_time)
 cppcheck stepper.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | stat_t st_set_md(nvObj_t *nv)	// Make sure this function is not part of initialization --> f00
-cppcheck stepper.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static void _set_motor_steps_per_unit(nvObj_t *nv)
-cppcheck stepper.c: style: Variable 'hw.st_port[motor]->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_1_bm;
-cppcheck stepper.c: style: Variable 'hw.st_port[motor]->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTSET = MICROSTEP_BIT_1_bm;
+cppcheck stepper_config.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | static void _set_motor_steps_per_unit(nvObj_t *nv)
+cppcheck stepper_config.c: style: Variable 'hw.st_port[motor]->OUTCLR' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_1_bm;
+cppcheck stepper_config.c: style: Variable 'hw.st_port[motor]->OUTSET' is reassigned a value before the old one has been used. [redundantAssignment] | hw.st_port[motor]->OUTSET = MICROSTEP_BIT_1_bm;
 cppcheck switch.c: style: Boolean result is used in bitwise operation. Clarify expression with parentheses. [clarifyCondition] | return ((bool)raw ^ !(bool)sw.s[sw_num].type);	    // XOR to correct for ACTIVE mode. Casts to bool.
 cppcheck test.c: style: Parameter 'nv' can be declared as pointer to const [constParameterPointer] | uint8_t run_test(nvObj_t *nv)
 cppcheck text_parser.c: style: Comparing expression of type 'signed long' against value -2147483648. Condition is always false. [compareValueOutOfTypeRangeError] | if (errno == ERANGE || value < INT32_MIN || value > INT32_MAX) {

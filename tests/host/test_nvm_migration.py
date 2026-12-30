@@ -1,12 +1,12 @@
 """Run real config initialization against a synthetic EEPROM and table boundary."""
 from pathlib import Path
 import subprocess, tempfile, unittest
-from source_extract import function
+from source_extract import function, config_source
 from config_fallback_source import fallback_source, REFUSING_SETTER
 ROOT=Path(__file__).resolve().parents[2]
 class NvmMigration(unittest.TestCase):
  def test_append_only_upgrade_preserves_old_values(self):
-  source=(ROOT/'firmware/tinyg/config.c').read_text()
+  source=config_source(ROOT/'firmware/tinyg')
   code=r'''
 #include <stdbool.h>
 #include <stdint.h>

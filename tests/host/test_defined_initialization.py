@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from source_extract import function
+from source_extract import function, config_source
 import test_linemode_allocator as allocator
 
 FW = Path(__file__).resolve().parents[2] / "firmware/tinyg"
@@ -43,7 +43,7 @@ class DefinedInitialization(unittest.TestCase):
 nvStr_t nvStr;
 nvList_t nvl;
 '''
-        code += function((FW / "config.c").read_text(), r'nvObj_t \*nv_reset_nv_list\(')
+        code += function(config_source(FW), r'nvObj_t \*nv_reset_nv_list\(')
         code += r'''
 int main(void) {
     char *parents[]={NULL,"","r"};

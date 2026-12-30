@@ -4,7 +4,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, config_source
 from test_override_factor_parser import source, h
 
 
@@ -22,7 +22,7 @@ class SpindleParser(unittest.TestCase):
             code=code.replace('static fptrCmd table_get', prototypes+'\nstatic fptrCmd table_get')
             code=code.replace('return i==11?ov_get_mfo:capture_get;', 'return (i==12||i==16)?spindle_get_sso:i==13?spindle_get_ssoe:(i==14||i==17)?spindle_get_sse:i==15?spindle_get_scp:i==11?ov_get_mfo:capture_get;')
             code=code.replace('return i==10?rt_set_grp:i==11?tracked_set:', 'return i==12?spindle_set_sso:i==13?spindle_set_ssoe:i==16?rt_set_sso:i==17?rt_set_sse:(i==14||i==15)?set_nul:i==10?rt_set_grp:i==11?tracked_set:')
-            persist=function((fw/'config.c').read_text(),r'stat_t nv_persist\(')
+            persist=function(config_source(fw),r'stat_t nv_persist\(')
             code=code.replace('stat_t nv_persist(nvObj_t *n) { (void)n;return STAT_OK; }',
                 'static unsigned writes;bool nv_index_lt_groups(index_t i){return nv_index_is_single(i);}\nstat_t write_persistent_value(nvObj_t*n){writes++;return 0;}\n'+persist)
             code+='''

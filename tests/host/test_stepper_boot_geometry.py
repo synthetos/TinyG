@@ -1,11 +1,11 @@
 """Motor setters must load at boot despite startup's queued offset command."""
 from pathlib import Path
 import subprocess,tempfile,unittest
-from source_extract import function, RUNTIME_STUBS
+from source_extract import function, RUNTIME_STUBS, stepper_source
 ROOT=Path(__file__).resolve().parents[2]
 class StepperBootGeometry(unittest.TestCase):
  def test_boot_load_and_runtime_guard(self):
-  source=(ROOT/'firmware/tinyg/stepper.c').read_text()
+  source=stepper_source(ROOT/'firmware/tinyg')
   main=(ROOT/'firmware/tinyg/main.c').read_text()
   code=r'''
 #include <stdint.h>
@@ -48,7 +48,7 @@ static bool st_motor_is_rotary(const void *nv){return false;}  /* the motors her
 '''
   for m in range(1,7):
    code+=f'#define MOTOR_{m} {m-1}\n#define M{m}_STEP_ANGLE 1.8f\n#define M{m}_TRAVEL_PER_REV 1.25f\n#define M{m}_MICROSTEPS 8\n'
-  for name in ('_init_motor_geometry','_motor_geometry_valid','st_runtime_isbusy','_stepper_configuration_busy','_get_motor','_set_motor_steps_per_unit','st_set_sa','st_set_tr','st_set_mi'):
+  for name in ('_init_motor_geometry','_motor_geometry_valid','st_runtime_isbusy','st_configuration_busy','_get_motor','_set_motor_steps_per_unit','st_set_sa','st_set_tr','st_set_mi'):
    code+=function(source,r'(?:static )?(?:bool|int8_t|uint8_t|void|stat_t) '+name+r'\([^;{}]*\)[^\n]*\n(?=\{)')+'\n'
   if 'void stepper_init_complete(' in source:
    code+=function(source,r'void stepper_init_complete\([^;{}]*\)(?=\s*\{)')+'\n'
@@ -105,8 +105,8 @@ int main(void){
  }
  // The boot exception concerns queued commands only, never running/prepared steps.
  stepper_configured=false;queued=true;SREG=0x15;
- st_run.dda_ticks_downcount=1;st_pre.buffer_state=0;assert(_stepper_configuration_busy());
- st_run.dda_ticks_downcount=0;st_pre.buffer_state=1;assert(_stepper_configuration_busy());
+ st_run.dda_ticks_downcount=1;st_pre.buffer_state=0;assert(st_configuration_busy());
+ st_run.dda_ticks_downcount=0;st_pre.buffer_state=1;assert(st_configuration_busy());
 }
 '''
   with tempfile.TemporaryDirectory() as d:

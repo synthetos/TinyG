@@ -4,7 +4,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, config_source
 
 FW = Path(__file__).resolve().parents[2] / 'firmware/tinyg'
 
@@ -35,7 +35,7 @@ class Layout3Migration(unittest.TestCase):
         self.assertLess(end+4+end-after.index('prbp')+30,510-1)
 
     def test_every_byte_cut_and_saved_report_indexes(self):
-        source = (FW / 'config.c').read_text()
+        source = config_source(FW)
         names = ['_layout2_journal_ready', '_layout2_index', '_migrate_layout2']
         for name in names:
             self.assertRegex(source, r'\b' + name + r'\(')

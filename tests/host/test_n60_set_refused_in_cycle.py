@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import unittest
 
-from source_extract import function
+from source_extract import function, config_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -37,6 +37,7 @@ struct nvObject { nvObj_t *nx; index_t index; int valuetype; int value_int; int8
 typedef struct { uint8_t flags; fptrCmd set; int8_t precision; } cfgItem_t;
 static struct { int cycle_state; } cm;
 static bool config_loaded;                          /* config.c: set at the end of config_init() */
+bool config_is_loaded(void) { return (config_loaded); }   /* config_nvm.c */
 static bool queued, running;                        /* planner: a runnable block / the runtime busy (a lone dwell) */
 static bool mp_has_runnable_buffer(void) { return queued; }
 static bool mp_runtime_is_idle(void) { return !running; }
@@ -110,7 +111,7 @@ class SetRefusedInCycle(unittest.TestCase):
         cc = shutil.which("cc")
         if not cc:
             self.skipTest("host C compiler not installed")
-        source = (ROOT / "firmware/tinyg/config.c").read_text().replace("\r\n", "\n")
+        source = config_source(ROOT/'firmware/tinyg').replace("\r\n", "\n")
         code = (PRELUDE + function(source, r"bool nv_refused_in_cycle\(nvObj_t \*nv\)") + "\n"
                 + function(source, r"stat_t nv_set\(nvObj_t \*nv\)") + "\n"
                 + function(source, r"stat_t set_grp\(nvObj_t \*nv\)") + "\n" + EXERCISE)
