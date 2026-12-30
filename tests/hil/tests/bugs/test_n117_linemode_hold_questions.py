@@ -106,7 +106,7 @@ def test_questions_answered_in_hold_with_gcode_waiting(tg, keep, record):
         # 12 line slots: the waiting G-code lines and the question being answered hold the rest
         pending = 11 - first
         record("gcode_lines_waiting", pending)
-        assert pending >= 1, f"no G-code line waiting (first f[2] {first})"
+        assert 1 <= pending <= 3, f"expected 1 to 3 G-code lines waiting, got {pending} (first f[2] {first})"
         assert credits[:48] == [first] * 48, f"free line slots changed during the hold: {credits[:48]}"
         assert credits[48:] == [first - 1] * 12, f"after ESC S LF expected f[2] {first - 1}: {credits[48:]}"
         after = _query(tg, "hold", "vel", "mpox")
