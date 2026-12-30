@@ -10,8 +10,8 @@ class Compatibility(unittest.TestCase):
     def test_real_trees(self):
         trees=[os.environ.get('TINYG_REPLAY_BASE'),os.environ.get('TINYG_REPLAY_CAND')]
         if not all(trees): self.skipTest('set TINYG_REPLAY_BASE and TINYG_REPLAY_CAND')
-        parent=Path(os.environ.get('TINYG_HIL_STATE','/Volumes/External/projects/TinyG-work/state'))
-        parent.mkdir(parents=True,exist_ok=True)
+        parent=os.environ.get('TINYG_HIL_STATE') or None    # else the system temporary directory
+        if parent: Path(parent).mkdir(parents=True,exist_ok=True)
         import json
         profile=json.loads((Path(__file__).resolve().parents[1]/'hil/fixtures/planner_timing/profiles/bench1.json').read_text())
         with tempfile.TemporaryDirectory(dir=parent,prefix='replay-matrix-') as tmp:

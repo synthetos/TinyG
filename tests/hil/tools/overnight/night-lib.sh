@@ -16,8 +16,29 @@ _setup_err() {
   [[ $1 == *error* && $1 != *passed* && $1 != *failed* && $1 =~ ' in [0-9]+\.[0-9]+s' ]] && return 0   # errors only, however long the setup took
   [[ $1 != *passed* ]] && grep -q "saleae start_capture\|INTERNAL_ERROR\|BoardBusy" $N/logs/$BENCH-last.out
 }
+# The harness state directory, by the rule of tinyg_hil.state.state_dir().
+_HIL_PREVIOUS_STATE=/Volumes/External/projects/TinyG-work/state
+_state_dir() {
+  local d=${TINYG_HIL_STATE:-}
+  if [[ -n $d ]]; then
+    [[ $d == '~' ]] && d=$HOME
+    if [[ $d == '~/'* ]]; then
+      d=${d#'~/'}; while [[ $d == /* ]]; do d=${d#/}; done
+      d=$HOME/$d
+    fi
+    if [[ $d != /* ]]; then
+      print -u2 -r -- "TINYG_HIL_STATE must be an absolute path, or start with ~/: $d"; return 1
+    fi
+    print -r -- "$d"; return 0
+  fi
+  if [[ -d $_HIL_PREVIOUS_STATE ]]; then print -r -- "$_HIL_PREVIOUS_STATE"; return 0; fi
+  local xdg=${XDG_STATE_HOME:-}
+  [[ $xdg == /* ]] || xdg=$HOME/.local/state
+  print -r -- "$xdg/tinyg-hil"
+}
 _flash_record() {
-  local current="${TINYG_HIL_STATE:-/Volumes/External/projects/TinyG-work/state}/tinyg-hil-${P:t}.flashed"
+  local dir; dir=$(_state_dir) || return 1
+  local current="$dir/tinyg-hil-${P:t}.flashed"
   local legacy="/tmp/tinyg-hil-${P:t}.flashed"
   if [[ ! -f "$current" || "$legacy" -nt "$current" ]]; then
     print -r -- "$legacy"
