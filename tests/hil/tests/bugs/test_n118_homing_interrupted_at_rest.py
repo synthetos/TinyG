@@ -9,8 +9,9 @@ as its position until a reset (GitHub #326, seen in Run testing for Stop, Pause 
 Two ways in, on a small X envelope with software switches (TEST_HOOKS=1, --ice): '!' mid-search, and an edge on the
 X max switch in limit mode (xsx=2: one homing switch per axis; during homing any enabled switch edge only
 stops the move, switch.c, before the normal limit handling). After the 240,
-with no '~' or '%': stat at rest, qr full, hold off, vel 0, X not homed, and the machine position where X stopped
-(the firmware's own step count), not the end of the search.
+with no '~' or '%': stat 3 (program stop), qr full, hold off, vel 0, X not homed, and a reported X that agrees with
+the runtime position where X stopped (mr.position), not the end of the search. Runtime agreement only: the step
+counters are rewritten from the runtime, so this is not an independent step count.
 """
 import time
 
@@ -30,7 +31,7 @@ def _stopped(tg, timeout=3.0):
     s = {}
     while time.monotonic() < end:
         s = {t: tg.get(t) for t in ("stat", "qr", "hold", "vel", "mpox")}
-        if (s["stat"] in tg.dialect.idle_stats and s["qr"] == tg.planner_buffers
+        if (s["stat"] == tg.dialect.stat("PROGRAM_STOP") and s["qr"] == tg.planner_buffers
                 and s["hold"] == tg.dialect.hold("OFF") and s["vel"] == 0):
             return True, s
         time.sleep(0.1)
@@ -55,7 +56,11 @@ def test_interrupted_homing_ends_at_rest(tg, keep, switches, ice, record, interr
         tg.wait_idle()
         mark = len(tg.transport.history)
         tg.send_gcode("G28.2 X0", allow="X homing search, interrupted after about 1 mm")
-        time.sleep(0.5)                                # 120 mm/min: about 1 mm into the 4 mm search
+        end = time.monotonic() + 3                     # prove the search is moving before interrupting it
+        while tg.get("vel") <= 0:
+            assert time.monotonic() < end, "the homing search did not start"
+            time.sleep(0.05)
+        time.sleep(0.3)                                # 120 mm/min: about 1 mm into the 5 mm search
         if interrupt == "feedhold":
             tg.send_raw(b"!")
         else:
@@ -73,7 +78,7 @@ def test_interrupted_homing_ends_at_rest(tg, keep, switches, ice, record, interr
         settled, s = _stopped(tg)
         with ice.halted():
             snap = ice.peek_many(["cm.cycle_state", "cm.hold_state", "cm.homed[0]",
-                                  "mr.position[0]", "en.en[0].encoder_steps"])
+                                  "mr.position[0]"])
         record("after_240", {"get": s, "ice": snap})
         assert settled, f"board not at rest after 240 without '~' or '%': {s}"
         assert snap["cm.homed[0]"] == 0, "an interrupted homing marked X homed"

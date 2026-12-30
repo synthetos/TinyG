@@ -29,7 +29,7 @@ typedef int stat_t;
 enum {STAT_OK, STAT_EAGAIN, SW_INACTIVE, SW_ACTIVE, RUNTIME, MODEL, SR_REQUEST_TIMED, TEXT_RESPONSE, JSON_RESPONSE,
       MOTION_MODE_CANCEL, CYCLE_OFF, CYCLE_HOMING};
 #define STAT_HOMING_CYCLE_FAILED 240
-#define STAT_HOMING_ERROR_MUST_CLEAR_SWITCHES_BEFORE_HOMING 248
+#define STAT_HOMING_ERROR_MUST_CLEAR_SWITCHES_BEFORE_HOMING 247
 struct {int cycle_state; bool homed[6]; struct {float target[6]; float feed_rate;} gm; struct {float jerk_homing;} a[6];} cm;
 struct {struct {int state;} s[8];} sw;
 struct {stat_t (*func)(int8_t); int8_t homing_switch, limit_switch; float search_travel, search_velocity, latch_backoff,
