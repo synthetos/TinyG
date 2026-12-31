@@ -133,3 +133,21 @@ def test_override_event_is_never_a_line_response():
     assert ev.kind=='override'
     assert ev.data['ov']['capped'] is True
     assert 'f' not in ev.data and 'r' not in ev.data
+
+
+def test_a_reply_behind_a_line_torn_from_its_first_byte_is_salvaged():
+    """Wintermute 2026-12-31, twice in one day: a debugger halt tore a status report from its opening brace
+    on, and the reply to the next line arrived glued to the wreck."""
+    from tinyg_hil.protocol import parse_line
+    torn = '\ufffd\ufffd\ufffd\u0249\ufffd\u0689\ufffd\u0445\u0449\u04a2\ufffd\ufffd)\ufffd{"r":{},"f":[3,0,10]}'
+    ev = parse_line(torn, 1.0)
+    assert ev.kind == "response" and ev.data == {"r": {}, "f": [3, 0, 10]} and ev.damaged == torn
+    assert ev.raw == '{"r":{},"f":[3,0,10]}'
+    assert parse_line('\x12\x01{"sr":{"stat":3}}', 1.0).kind == "status"
+
+
+def test_plain_text_that_ends_in_a_brace_stays_text():
+    from tinyg_hil.protocol import parse_line
+    for line in ('note {"r":{},"f":[3,0,10]}', '[fb]  firmware build {x}', '\ufffd\ufffd no json here}'):
+        ev = parse_line(line, 1.0)
+        assert ev.kind == "text" and ev.damaged is None, line

@@ -43,6 +43,9 @@ def loads(raw: str):
         return json.loads(_BARE_KEY.sub(r'\1"\2":', raw))
 
 
+_TORN = re.compile(r"[^\t\x20-\x7e]")         # a byte outside printable ASCII: the board never sends one
+
+
 def _salvage(raw: str):
     """A line whose start was mangled (an Atmel-ICE halt can freeze the USART mid-byte while the board
     transmits) may still end with a whole JSON object; return the last one that parses, or None."""
@@ -63,6 +66,12 @@ def parse_line(raw: str, t: float) -> Event:
         # Leading NUL bytes only (seen once in regression 95f797f0, cause unconfirmed; an Atmel-ICE halt
         # mid-byte is the suspect): keep the JSON after them, marked damaged. Embedded NULs stay malformed.
         damaged, raw = raw, raw.lstrip("\0")
+    if not raw.startswith("{") and raw.endswith("}") and _TORN.search(raw):
+        # The halt can tear the opening brace too: the line then starts with bytes no board output contains
+        # and ends with the next line's whole JSON object. Plain text ending in "}" is left as text.
+        found = _salvage(raw)
+        if found is not None:
+            damaged, raw = raw, found[0]
     if raw.startswith("{"):
         try:
             data = loads(raw)
