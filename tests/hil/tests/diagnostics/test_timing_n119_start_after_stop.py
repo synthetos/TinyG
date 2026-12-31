@@ -26,13 +26,10 @@ SLOWEST = 120.0                 # mm/min: mean speed over WINDOW that a start fr
 
 
 def _bench(tg):
-    bench = benches.load().get(tg.transport.port) or {}
-    if not bench.get("saleae"):
-        pytest.skip(f"no Saleae recorded for {tg.transport.port}")
-    chan = {v: int(k) for k, v in bench["saleae_channels"].items()}
-    if "M1 step" not in chan:
-        pytest.skip("M1 step is not on the analyzer")
-    return bench, chan["M1 step"]
+    found = benches.axis_step(tg, "x")
+    if not found:
+        pytest.skip(f"no X step line on a Saleae for {tg.transport.port}")
+    return found
 
 
 def _pieces(tg, count, sign=1):
@@ -61,11 +58,9 @@ def _start_speed(burst, spm):
 
 @pytest.mark.parametrize("sign", [1, -1], ids=["same-direction", "reverse"])
 def test_step_train_after_stop_starts_from_rest(tg, keep, record, request, sign):
-    bench, step = _bench(tg)
+    bench, step, spm = _bench(tg)
     recorder = request.config._tinyg_recorder
     assert recorder, "run records required: the capture is the evidence"
-    assert tg.get("1ma") == 0, "X must be motor 1"
-    spm = 360.0 / tg.get("1sa") * tg.get("1mi") / tg.get("1tr")
     keep("xvm", "xfr", "xjm")
     tg.set("xvm", FEED)
     tg.set("xfr", FEED)

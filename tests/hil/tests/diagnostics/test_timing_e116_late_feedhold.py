@@ -31,24 +31,18 @@ MOVE = "2 mm +X moves with a feedhold swept across the end, then back"
 
 
 def _bench(tg):
-    config = benches.load()
-    bench = config.get(tg.transport.port) or {}
-    if not bench.get("saleae"):
-        pytest.skip(f"no Saleae recorded for {tg.transport.port}")
-    chan = {v: int(k) for k, v in bench["saleae_channels"].items()}
-    if "M1 step" not in chan:
-        pytest.skip("M1 step is not on the analyzer")
-    return bench, chan["M1 step"]
+    found = benches.axis_step(tg, "x")
+    if not found:
+        pytest.skip(f"no X step line on a Saleae for {tg.transport.port}")
+    return found
 
 
 @pytest.mark.timeout(1500)
 def test_late_feedhold_never_sticks(tg, record, request):
-    bench, step = _bench(tg)
+    bench, step, spm = _bench(tg)
     recorder = request.config._tinyg_recorder
     assert recorder, "run records required: the captures are the evidence"
     out = recorder.dir.resolve()
-    assert tg.get("1ma") == 0, "X must be motor 1"
-    spm = 360.0 / tg.get("1sa") * tg.get("1mi") / tg.get("1tr")
     feed = min(FEED, tg.get("xvm"), tg.get("xfr"))
     per_move = round(LENGTH * spm)
     hold_off = tg.dialect.hold("OFF")

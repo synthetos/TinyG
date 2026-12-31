@@ -23,14 +23,10 @@ MOVE = "two collinear 10 mm +X moves from idle, then back"
 
 
 def _bench(tg):
-    config = benches.load()
-    bench = config.get(tg.transport.port) or {}
-    if not bench.get("saleae"):
-        pytest.skip(f"no Saleae recorded for {tg.transport.port}")
-    chan = {v: int(k) for k, v in bench["saleae_channels"].items()}
-    if "M1 step" not in chan:
-        pytest.skip("M1 step is not on the analyzer")
-    return bench, chan["M1 step"]
+    found = benches.axis_step(tg, "x")
+    if not found:
+        pytest.skip(f"no X step line on a Saleae for {tg.transport.port}")
+    return found
 
 
 def _rate(rises, i, j):
@@ -39,11 +35,9 @@ def _rate(rises, i, j):
 
 
 def test_first_move_keeps_speed_through_junction(tg, record, request):
-    bench, step = _bench(tg)
+    bench, step, spm = _bench(tg)
     recorder = request.config._tinyg_recorder
     assert recorder, "run records required: the capture is the evidence"
-    assert tg.get("1ma") == 0, "X must be motor 1"
-    spm = 360.0 / tg.get("1sa") * tg.get("1mi") / tg.get("1tr")
     feed = min(FEED, tg.get("xvm"), tg.get("xfr"))
     tg.send_gcode("G21 G91 G94", check=True)
     tg.wait_idle()
