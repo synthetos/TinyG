@@ -148,6 +148,6 @@ def test_a_reply_behind_a_line_torn_from_its_first_byte_is_salvaged():
 
 def test_plain_text_that_ends_in_a_brace_stays_text():
     from tinyg_hil.protocol import parse_line
-    for line in ('note {"r":{},"f":[3,0,10]}', '[fb]  firmware build {x}', '\ufffd\ufffd no json here}'):
+    for line in ('note {"r":{},"f":[3,0,10]}', 'note {"r":{"msg":"\u00b5"},"f":[3,0,10]}', '[fb]  firmware build {x}', '\ufffd\ufffd no json here}'):
         ev = parse_line(line, 1.0)
         assert ev.kind == "text" and ev.damaged is None, line

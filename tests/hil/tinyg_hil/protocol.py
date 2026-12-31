@@ -66,11 +66,11 @@ def parse_line(raw: str, t: float) -> Event:
         # Leading NUL bytes only (seen once in regression 95f797f0, cause unconfirmed; an Atmel-ICE halt
         # mid-byte is the suspect): keep the JSON after them, marked damaged. Embedded NULs stay malformed.
         damaged, raw = raw, raw.lstrip("\0")
-    if not raw.startswith("{") and raw.endswith("}") and _TORN.search(raw):
+    if not raw.startswith("{") and raw.endswith("}"):
         # The halt can tear the opening brace too: the line then starts with bytes no board output contains
         # and ends with the next line's whole JSON object. Plain text ending in "}" is left as text.
         found = _salvage(raw)
-        if found is not None:
+        if found is not None and _TORN.search(raw[:len(raw) - len(found[0])]):
             damaged, raw = raw, found[0]
     if raw.startswith("{"):
         try:
