@@ -44,6 +44,21 @@ def _patch(driver):
     return driver
 
 
+def _stream_patch(driver):
+    """A streamed job: when the next line is planned, the block just freed still has its last segment stepping.
+
+    replay_hold drops the in-flight flag as soon as a block's exec loop ends, which is a host that waits for the
+    machine to stop before every line. Here the flag stays up until the motion really ends: a hold, or "(next)".
+    """
+    driver = _patch(driver)
+    old = '        host_inflight_flag=0;\n'
+    assert driver.count(old) == 1, 'end of exec loop not found'
+    driver = driver.replace(old, '        host_inflight_flag=(cm.hold_state==FEEDHOLD_OFF);\n')
+    old = '            finish(); host_flushed = 0;\n'
+    assert driver.count(old) == 1, 'next marker not found'
+    return driver.replace(old, old + '            host_inflight_flag = 0;\n')
+
+
 def _program(settings, first, later):
     return ('\n'.join(list(settings) + ['G21 G91'] + list(first) + ['(next)'] + list(later)) + '\n').encode()
 
@@ -122,6 +137,38 @@ class EntryAfterHold(unittest.TestCase):
         for jerk, later in ((20, 'G0 Z2'), (500, 'G1 X1.25 F300')):
             fast = ['{"xvm":3000}', '{"xjm":%d}' % jerk, '{"zjm":%d}' % jerk]
             self.check(f'{later} after a rapid, jerk {jerk}', _program(fast, ['G0 X60'] * 4, [later]), 3, 13)
+
+
+class StarvedStream(unittest.TestCase):
+    """The other side of the rule: a queue that runs empty while the machine moves must not plan from zero."""
+
+    def test_next_line_takes_over_the_running_speed(self):
+        program = _program([], ['G1 X0.3 F900', 'G1 Y0.2', 'G1 X0.1 Y0.1', 'G1 X0.4'] * 6, ['G1 X5 F600'])
+        with tempfile.TemporaryDirectory(prefix='tinyg-n119-stream-') as tmp:
+            exe = trajectory_replay.build(ROOT, Path(tmp), extra_patch=_stream_patch)
+            for batch in (2, 3):                        # the planner holds one or two blocks: starved
+                result = subprocess.run([str(exe), str(batch)], input=program, capture_output=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stderr.decode()[-600:])
+                blocks, last, after_next = [], None, None
+                for line in result.stdout.decode().splitlines():
+                    f = line.split()
+                    if f and f[0] == 'BLK':
+                        block = tuple(float(x) for x in f[1:4])
+                        if block != last:
+                            blocks.append(block)
+                        last = block
+                    elif f and f[0] == 'NEXT':
+                        after_next, last = len(blocks), None
+                self.assertGreater(after_next, 20, f'batch {batch}: only {after_next} blocks ran before the pause')
+                carried = 0
+                for before, block in zip(blocks[:after_next - 1], blocks[1:after_next]):
+                    if before[2] > 0:
+                        self.assertGreater(block[0], 0, f'batch {batch}: a block enters at zero behind one that '
+                                                        f'leaves at {before[2]:g} mm/min while it is still moving')
+                        carried += 1
+                self.assertGreater(carried, 10, f'batch {batch}: only {carried} blocks followed a moving one')
+                self.assertEqual(blocks[after_next][0], 0, f'batch {batch}: the move after the pause enters at '
+                                                           f'{blocks[after_next][0]:g}')
 
 
 class ExitOfPrevious(unittest.TestCase):
