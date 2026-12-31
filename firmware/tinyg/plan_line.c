@@ -615,6 +615,11 @@ static stat_t _plan_block_list(mpBuf_t *bf, uint8_t *mr_flag)
  *	before computing; only this code writes plans). If the block was already freed when its turn
  *	came, that exit is gone and it returns EXIT_FROM_PREVIOUS: _exit_of_previous() then asks the
  *	exec, whose runtime still holds the exit velocity of the last block it ran.
+ *
+ *	That value is the speed the block takes over at only while the freed block's last segment is
+ *	still prepared or stepping. Once no line segment is in flight the machine stands still, whatever
+ *	a plan left in the runtime: a hold reloads the held block's planned exit before it stops, and a
+ *	single-segment block can keep an exit above zero. A block queued then starts from zero (N119).
  */
 static bool _taken_by_exec(const mpBuf_t *bp)
 {
@@ -628,7 +633,11 @@ static float _exit_of_previous(const mpBuf_t *bp)
 	uint8_t saved_sreg = SREG;
 	cli();
 #endif
-	exit_velocity = (bp->pv->buffer_state == MP_BUFFER_EMPTY) ? mr.exit_velocity : bp->pv->exit_velocity;
+	if (bp->pv->buffer_state != MP_BUFFER_EMPTY) {
+		exit_velocity = bp->pv->exit_velocity;
+	} else {
+		exit_velocity = st_aline_in_flight() ? mr.exit_velocity : 0;	// at rest: from zero (N119)
+	}
 #ifdef __AVR
 	SREG = saved_sreg;
 #endif

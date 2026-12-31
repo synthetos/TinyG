@@ -545,6 +545,7 @@ stat_t mp_exec_aline(mpBuf_t *bf)
                 bf->block_state = BLOCK_INITIALIZING;                   // tell _exec to re-use the bf buffer
                 bf->length = get_axis_vector_length(mr.target, mr.position);// reset length
                 bf->entry_vmax = 0;                                     // set bp+0 as hold point
+                mr.exit_velocity = 0;   // stopped: the setup above reloaded the held block's planned exit (N119)
                 mp_zero_segment_velocity();                             // for reporting purposes
                 sr_request_status_report(SR_REQUEST_ASAP);
                 cs.controller_state = CONTROLLER_READY;                 // remove controller readline() PAUSE

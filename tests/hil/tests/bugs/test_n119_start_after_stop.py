@@ -15,7 +15,7 @@ import time
 import pytest
 
 pytestmark = [pytest.mark.motion, pytest.mark.persists, pytest.mark.dialect("d449"),
-              pytest.mark.bug("N119", on=["d449"])]
+              pytest.mark.bug("N119", on=[])]
 
 PIECE, FEED = 0.75, 300
 MOVE = "0.75 mm X pieces at 300 mm/min"
