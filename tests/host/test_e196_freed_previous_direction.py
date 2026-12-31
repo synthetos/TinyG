@@ -66,6 +66,7 @@ stat_t rpt_exception(stat_t status, const char *msg) { return (status); }
 stat_t rpt_exception_P(stat_t status, const char *msg) { return (status); }
 void qr_request_queue_report(int8_t buffers) {}
 uint8_t st_runtime_isbusy(void) { return true; }       /* the exec is busy: blocks stay queued */
+bool st_aline_in_flight(void) { return true; }   /* its last segment is still moving */
 void st_request_exec_move(void) {}
 void st_prep_null(void) {}
 void st_prep_command(void *bf) {}

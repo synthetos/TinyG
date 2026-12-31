@@ -25,3 +25,17 @@ def load() -> dict:
 
 def bench(port) -> dict:
     return load().get(port) or {}
+
+
+def axis_step(tg, axis="x"):
+    """(bench, Saleae channel, steps per mm) of the first motor mapped to `axis` whose step line is on the
+    analyzer; None if this bench has no Saleae or no such line. Benches map their motors differently."""
+    config = bench(tg.transport.port)
+    if not config.get("saleae"):
+        return None
+    channels = {name: int(number) for number, name in config.get("saleae_channels", {}).items()}
+    for motor in range(1, 5):
+        if tg.get(f"{motor}ma") == "xyzabc".index(axis) and f"M{motor} step" in channels:
+            spm = 360.0 / tg.get(f"{motor}sa") * tg.get(f"{motor}mi") / tg.get(f"{motor}tr")
+            return config, channels[f"M{motor} step"], spm
+    return None

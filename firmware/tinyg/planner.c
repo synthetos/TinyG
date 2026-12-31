@@ -319,6 +319,7 @@ stat_t mp_dwell(float seconds)
 stat_t mp_exec_dwell(mpBuf_t *bf)
 {
 	st_prep_dwell((uint32_t)(bf->dwell_seconds * 1000000));// convert seconds to uSec
+	mr.exit_velocity = 0;				// the machine rests through a dwell: the move after it starts from zero (N119)
 	if (mp_free_run_buffer()) {
         cm_cycle_end();			// free buffer & perform cycle_end if planner is empty
     }

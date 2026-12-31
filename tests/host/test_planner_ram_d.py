@@ -69,6 +69,7 @@ static mpBuf_t block;
 static float staged;
 static unsigned ends,commits;
 static bool empty;
+mpMoveRuntimeSingleton_t mr;
 void cm_run_short_move(void) {}
 stat_t cm_panic_P(const stat_t status,const char *msg){assert(0);return status;}
 mpBuf_t *mp_get_write_buffer(void){memset(&block,0,sizeof block);return &block;}
@@ -88,7 +89,9 @@ int main(void){
   assert(mp_dwell(seconds[i])==STAT_OK);
   assert(block.block_type==BLOCK_TYPE_DWELL&&block.block_state==BLOCK_INITIALIZING);
   assert(block.dwell_seconds==seconds[i]);
+  mr.exit_velocity=75;                             /* left by the line before the dwell */
   assert(mp_exec_dwell(&block)==STAT_OK&&staged==micros[i]);
+  assert(mr.exit_velocity==0);                     /* the machine rests through a dwell (N119) */
   assert(ends==before+empty);
  }
  assert(commits==4);
