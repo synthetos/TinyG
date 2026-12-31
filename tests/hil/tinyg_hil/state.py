@@ -4,12 +4,30 @@ import json
 import tempfile
 from pathlib import Path
 
-DEFAULT_STATE = Path('/Volumes/External/projects/TinyG-work/state')
+PREVIOUS_DEFAULT = Path('/Volumes/External/projects/TinyG-work/state')   # the default before it became per user
 LEGACY_STATE = Path('/tmp')
 
 
+def default_state():
+    """An installation that has the previous default keeps it: its failed-flash guards, flash records and
+    logs stay in force. Otherwise per user and persistent, the XDG state home (a relative XDG_STATE_HOME
+    is invalid and ignored). night-lib.sh (_state_dir) computes the same path."""
+    if PREVIOUS_DEFAULT.is_dir():
+        return PREVIOUS_DEFAULT
+    xdg = os.environ.get('XDG_STATE_HOME') or ''
+    return (Path(xdg) if os.path.isabs(xdg) else Path.home() / '.local/state') / 'tinyg-hil'
+
+
 def state_dir():
-    return Path(os.environ.get('TINYG_HIL_STATE') or DEFAULT_STATE).expanduser()
+    """TINYG_HIL_STATE when set (a bench shares one directory between checkouts), else the default."""
+    chosen = os.environ.get('TINYG_HIL_STATE')
+    if not chosen:
+        return default_state()
+    if chosen == '~' or chosen.startswith('~/'):
+        chosen = str(Path.home()) + chosen[1:]   # not a join: '~//x' must stay under the home directory
+    if not os.path.isabs(chosen):               # a relative path would differ with the working directory
+        raise ValueError(f'TINYG_HIL_STATE must be an absolute path, or start with ~/: {chosen!r}')
+    return Path(chosen)
 
 
 def port_path(port, suffix, *, legacy=False):

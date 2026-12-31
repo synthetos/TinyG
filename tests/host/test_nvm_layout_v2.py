@@ -1,11 +1,11 @@
 """Layout 3 accepts its own marker and rejects every pre-layout-3 marker."""
 from pathlib import Path
 import re, subprocess, tempfile, unittest
-from source_extract import function
+from source_extract import function, config_source
 ROOT=Path(__file__).resolve().parents[2]
 class NvmLayoutV2(unittest.TestCase):
  def test_marker_compatibility(self):
-  source=(ROOT/'firmware/tinyg/config.c').read_text()
+  source=config_source(ROOT/'firmware/tinyg')
   defines='\n'.join(line for line in source.splitlines() if line.startswith('#define CONFIG_NVM_LAYOUT'))
   code=r'''
 #include <stdbool.h>

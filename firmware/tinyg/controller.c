@@ -49,9 +49,6 @@
 #include "xio.h"
 #include "runtime.h"
 
-#ifdef __ARM
-#include "Reset.h"
-#endif
 
 /***********************************************************************************
  **** STRUCTURE ALLOCATIONS *********************************************************
@@ -122,10 +119,6 @@ void controller_init(uint8_t std_in, uint8_t std_out, uint8_t std_err)
 	controller_set_primary_source(xio.default_src);
 #endif
 
-#ifdef __ARM
-	cs.controller_state = CONTROLLER_NOT_CONNECTED;	// find USB next
-	IndicatorLed.setFrequency(100000);
-#endif
 }
 
 /*
@@ -223,11 +216,6 @@ static stat_t _controller_state()
 	return (STAT_OK);
 #endif // __AVR
 
-#ifdef __ARM
-	// detect USB connection and transition to disconnected state if it disconnected
-	//	if (SerialUSB.isConnected() == false) cs.state = CONTROLLER_NOT_CONNECTED;
-	return (xio_callback());					// manages state changes in the XIO system
-#endif // __ARM
 }
 
 /*****************************************************************************
@@ -370,25 +358,6 @@ static stat_t _dispatch_control()
 }
 #endif // __AVR
 
-#ifdef __ARM
-static stat_t _dispatch_command()
-{
-    devflags_t flags = DEV_IS_BOTH;
-	cs.bufp = readline(flags, cs.linelen);
-    if (cs.bufp != (char *)NULL) {          // process the command
-        _dispatch_kernel();
-    }
-    return (STAT_OK);
-}
-static stat_t _dispatch_control()
-{
-    devflags_t flags = DEV_IS_CTRL;
-    if ((cs.bufp = readline(flags, cs.linelen)) != NULL) {
-        _dispatch_kernel();
-    }
-    return (STAT_OK);
-}
-#endif // __ARM
 
 static void _dispatch_kernel()
 {
@@ -561,7 +530,6 @@ static stat_t _normal_idler()
 /*
  * controller_reset_source() 		 - reset source to default input device (see note)
  * controller_set_primary_source() 	 - set current primary input source
- * controller_set_secondary_source() - set current primary input source
  *
  * Note: Once multiple serial devices are supported reset_source() should
  * be expanded to also set the stdout/stderr console device so the prompt
@@ -570,7 +538,6 @@ static stat_t _normal_idler()
 
 void controller_reset_source() { controller_set_primary_source(xio.default_src);}
 void controller_set_primary_source(uint8_t dev) { xio.primary_src = dev;}
-void controller_set_secondary_source(uint8_t dev) { xio.secondary_src = dev;}
 void controller_request_enquiry() { cs.enquiry_requested = true; }	// called from the RX ISR: no printing there (E052)
 
 static stat_t _enquiry_handler()

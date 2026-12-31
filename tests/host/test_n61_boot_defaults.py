@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 from config_fallback_source import fallback_source
-from source_extract import function
+from source_extract import function, config_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -109,7 +109,7 @@ class BootDefaults(unittest.TestCase):
             self.skipTest("host C compiler not installed")
         fw = ROOT / "firmware/tinyg"
         jv = function((fw / "json_parser.c").read_text().replace("\r\n", "\n"), r"stat_t json_set_jv\(nvObj_t \*nv\)")
-        code = PRELUDE + "static " + jv + "\n" + TABLE + fallback_source((fw / "config.c").read_text()) + EXERCISE
+        code = PRELUDE + "static " + jv + "\n" + TABLE + fallback_source(config_source(fw)) + EXERCISE
         with tempfile.TemporaryDirectory(prefix="tinyg-n61-") as tmp:
             c, exe = Path(tmp) / "n61.c", Path(tmp) / "n61"
             c.write_text(code)

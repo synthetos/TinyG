@@ -393,7 +393,6 @@ stat_t set_flt(nvObj_t *nv);				// set floating point value
 stat_t set_str(nvObj_t *nv);                // set string value - just for test, performs no action
 
 stat_t get_nul(nvObj_t *nv);				// get null value type
-stat_t get_str(nvObj_t *nv);                // get str value from NV
 stat_t get_ui8(nvObj_t *nv);				// get uint8_t value
 stat_t get_u16(nvObj_t *nv);				// get uint32_t value
 stat_t get_u32(nvObj_t *nv);				// get uint32_t value

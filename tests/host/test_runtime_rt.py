@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 import unittest
 
-from source_extract import function, OVERRIDE_STUBS, canonical_machine_source
+from source_extract import function, OVERRIDE_STUBS, canonical_machine_source, config_source, stepper_source
 
 ROOT = Path(__file__).resolve().parents[2]
 FW = Path(os.environ.get("TINYG_FIRMWARE", ROOT / "firmware/tinyg"))
@@ -35,6 +35,10 @@ DEF = r"[^;{}]*\)(?=\s*(?://[^\n]*\s*)?\{)"
 def src(path):
     if path == "canonical_machine.c":
         return canonical_machine_source(FW, encoding="latin-1")
+    if path == "config.c":
+        return config_source(FW, encoding="latin-1")
+    if path == "stepper.c":
+        return stepper_source(FW, encoding="latin-1")
     return (FW / path).read_text(encoding="latin-1")
 
 

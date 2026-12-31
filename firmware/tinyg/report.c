@@ -890,14 +890,8 @@ void qr_print_qv(nvObj_t *nv) { text_print(nv, fmt_qv);}
 /**** RX Reports *******************************************************************/
 /***********************************************************************************/
 /*
- * rx_request_rx_report() - request an update on usb serial buffer space available
  * rx_report_callback() - send rx report if one has been requested
  */
-void rx_request_rx_report(void) {
-    rx.rx_report_requested = true;
-    rx.space_available = xio_get_usb_rx_free();
-}
-
 stat_t rx_report_callback(void) {
     if (!rx.rx_report_requested) {
         return (STAT_NOOP);
@@ -913,70 +907,4 @@ stat_t rx_report_callback(void) {
 /**** Job ID Reports ***************************************************************/
 /***********************************************************************************/
 /*
- *	job_populate_job_report()
- *	job_set_job_report()
- *	job_report_callback()
- *	job_get()
- *	job_set()
- *	job_print_job()
  */
-stat_t job_populate_job_report()
-{
-	const char job_str[] = "job";
-	char tmp[TOKEN_LEN+1];
-	nvObj_t *nv = nv_reset_nv_list("job");	// sets *nv to the start of the body
-
-	nv->valuetype = TYPE_PARENT; 			// setup the parent object
-	strcpy(nv->token, job_str);
-
-	//nv->index = nv_get_index((const char *)"", job_str);// set the index - may be needed by calling function
-	nv = nv_next(nv);						// no need to check for NULL as list has just been reset
-
-	index_t job_start = nv_get_index("", "job1"); // set first job persistence index
-	for (uint8_t i=0; i<4; i++) {
-
-		nv_populate_nv_by_index(nv, job_start + i);
-
-		strcpy(tmp, nv->group);				// concatenate groups and tokens - do NOT use strncpy()
-		strcat(tmp, nv->token);
-		strcpy(nv->token, tmp);
-
-		if ((nv = nv_next(nv)) == NULL) {
-            return (STAT_OK);               // should never be NULL unless SR length exceeds available buffer array
-        }
-	}
-	return (STAT_OK);
-}
-
-stat_t job_set_job_report(nvObj_t *nv)
-{
-	index_t job_start = nv_get_index((const char *)"",(const char *)"job1");// set first job persistence index
-
-	for (uint8_t i=0; i<4; i++) {
-		if (((nv = nv_next(nv)) == NULL) || (nv->valuetype == TYPE_EMPTY)) { break;}
-		if (nv->valuetype == TYPE_INTEGER) {
-			cs.job_id[i] = nv->value_int;
-			nv->index = job_start + i;		// index of the job persistence location
-			nv_persist(nv);
-		} else {
-			return (STAT_UNSUPPORTED_TYPE);
-		}
-	}
-	job_populate_job_report();				// return current values
-	return (STAT_OK);
-}
-
-uint8_t job_report_callback()
-{
-	if (cs.comm_mode == JSON_MODE) {		// only JSON mode; job_ids are client app state
-        char local_msg[64];
-		sprintf_P(local_msg, PSTR("{\"job\":[%lu,%lu,%lu,%lu]}\n"), cs.job_id[0], cs.job_id[1], cs.job_id[2], cs.job_id[3] );
-        fputs(json_relax(local_msg), stdout);
-    }
-	return (STAT_OK);
-}
-
-stat_t job_get(nvObj_t *nv) { (void)nv;  return (job_populate_job_report());}
-stat_t job_set(nvObj_t *nv) { return (job_set_job_report(nv));}
-void job_print_job(nvObj_t *nv) { (void)nv;  job_populate_job_report();}
-

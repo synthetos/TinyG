@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import canonical_machine_source, function
+from source_extract import canonical_machine_source, config_source, function, stepper_source
 
 ROOT = Path(__file__).resolve().parents[2]
 FW = ROOT / 'firmware/tinyg'
@@ -105,7 +105,7 @@ static uint8_t cm_cfg_axis_type(index_t index){return cm_cfg_axis_index(index)>=
         selections = {
             'config.c': ['set_nul','set_not','set_ui8','set_u32','set_01','set_012','set_0123','set_data','set_flt'],
             'config_app.c': ['set_flu','_set_comm_helper','set_ec','set_ee','set_ex','set_gco','set_ma'],
-            'stepper.c': ['_init_motor_geometry','_motor_geometry_valid','st_runtime_isbusy','_stepper_configuration_busy','_get_motor','_set_motor_steps_per_unit','st_set_sa','st_set_tr','st_set_mi','st_set_pm','st_set_mt'],
+            'stepper.c': ['_init_motor_geometry','_motor_geometry_valid','st_runtime_isbusy','st_configuration_busy','_get_motor','_set_motor_steps_per_unit','st_set_sa','st_set_tr','st_set_mi','st_set_pm','st_set_mt'],
             'canonical_machine.c': ['cm_set_am','cm_set_axis_rate','cm_set_axis_jerk','cm_set_xjm','cm_set_xjh','cm_set_ja','cm_set_radius','cm_set_ct','cm_set_coord_value','cm_set_jd'],
             'hardware.c': ['hw_set_hv'], 'switch.c': ['sw_set_st','sw_set_sw','sw_set_prbp'],
             'spindle.c': ['spindle_set_polarity', ],
@@ -116,7 +116,8 @@ static uint8_t cm_cfg_axis_type(index_t index){return cm_cfg_axis_index(index)>=
         selections['pwm.c'] = ['_pwm_frequency','pwm_set_frq']
         extracted = []
         for file, names in selections.items():
-            source = canonical_machine_source(FW) if file == "canonical_machine.c" else (FW/file).read_text()
+            readers = {"canonical_machine.c": canonical_machine_source, "config.c": config_source, "stepper.c": stepper_source}
+            source = readers[file](FW) if file in readers else (FW/file).read_text()
             for name in names:
                 definition = function(source, r'(?:static )?(?:stat_t|uint8_t|int8_t|bool|void) '+name+r'\([^;{}]*\)[^\n{]*(?=\s*\{)')
                 extracted.append(definition)

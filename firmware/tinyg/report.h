@@ -143,7 +143,6 @@ stat_t qr_get(nvObj_t *nv);
 stat_t qi_get(nvObj_t *nv);
 stat_t qo_get(nvObj_t *nv);
 
-void rx_request_rx_report(void);
 stat_t rx_report_callback(void);
 
 #ifdef __TEXT_MODE

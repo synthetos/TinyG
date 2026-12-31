@@ -57,128 +57,12 @@ static stRunSingleton_t st_run;
 
 static void _load_move(void);
 static void _request_load_move(void);
-#ifdef __ARM
-static void _set_motor_power_level(const uint8_t motor, const float power_level);
-#endif
 
 // handy macro
 #define _f_to_period(f) (uint16_t)((float)F_CPU / (float)f)
 
 /**** Setup motate ****/
 
-#ifdef __ARM
-using namespace Motate;
-
-OutputPin<kGRBL_CommonEnablePinNumber> common_enable;	 // shorter form of the above
-OutputPin<kDebug1_PinNumber> dda_debug_pin1;
-OutputPin<kDebug2_PinNumber> dda_debug_pin2;
-OutputPin<kDebug3_PinNumber> dda_debug_pin3;
-
-// Example with prefixed name::
-//Motate::Timer<dda_timer_num> dda_timer(kTimerUpToMatch, FREQUENCY_DDA);// stepper pulse generation
-Timer<dda_timer_num> dda_timer(kTimerUpToMatch, FREQUENCY_DDA);			// stepper pulse generation
-Timer<dwell_timer_num> dwell_timer(kTimerUpToMatch, FREQUENCY_DWELL);	// dwell timer
-Timer<load_timer_num> load_timer;		// triggers load of next stepper segment
-Timer<exec_timer_num> exec_timer;		// triggers calculation of next+1 stepper segment
-
-// Motor structures
-template<pin_number step_num,			// Setup a stepper template to hold our pins
-		 pin_number dir_num,
-		 pin_number enable_num,
-		 pin_number ms0_num,
-		 pin_number ms1_num,
-		 pin_number ms2_num,
-		 pin_number vref_num>
-
-struct Stepper {
-	/* stepper pin assignments */
-
-	OutputPin<step_num> step;
-	OutputPin<dir_num> dir;
-	OutputPin<enable_num> enable;
-	OutputPin<ms0_num> ms0;
-	OutputPin<ms1_num> ms1;
-	OutputPin<ms2_num> ms2;
-	PWMOutputPin<vref_num> vref;
-
-	/* stepper default values */
-
-	// sets default pwm freq for all motor vrefs (comment line also sets HiZ)
-	Stepper(const uint32_t frequency = 500000) : vref(frequency) {};
-//	Stepper(const uint32_t frequency = 100000) : vref(kDriveLowOnly, frequency) {};
-
-	/* functions bound to stepper structures */
-
-	void setMicrosteps(const uint8_t microsteps)
-	{
-		switch (microsteps) {
-			case ( 1): { ms2=0; ms1=0; ms0=0; break; }
-			case ( 2): { ms2=0; ms1=0; ms0=1; break; }
-			case ( 4): { ms2=0; ms1=1; ms0=0; break; }
-			case ( 8): { ms2=0; ms1=1; ms0=1; break; }
-			case (16): { ms2=1; ms1=0; ms0=0; break; }
-			case (32): { ms2=1; ms1=0; ms0=1; break; }
-		}
-	};
-
-	void energize(const uint8_t motor)
-	{
-		if (st_cfg.mot[motor].power_mode != MOTOR_DISABLED) {
-			enable.clear();
-			st_run.mot[motor].power_state = MOTOR_POWER_TIMEOUT_START;
-		}
-	};
-};
-
-Stepper<kSocket1_StepPinNumber,
-		kSocket1_DirPinNumber,
-		kSocket1_EnablePinNumber,
-		kSocket1_Microstep_0PinNumber,
-		kSocket1_Microstep_1PinNumber,
-		kSocket1_Microstep_2PinNumber,
-		kSocket1_VrefPinNumber> motor_1;
-
-Stepper<kSocket2_StepPinNumber,
-		kSocket2_DirPinNumber,
-		kSocket2_EnablePinNumber,
-		kSocket2_Microstep_0PinNumber,
-		kSocket2_Microstep_1PinNumber,
-		kSocket2_Microstep_2PinNumber,
-		kSocket2_VrefPinNumber> motor_2;
-
-Stepper<kSocket3_StepPinNumber,
-		kSocket3_DirPinNumber,
-		kSocket3_EnablePinNumber,
-		kSocket3_Microstep_0PinNumber,
-		kSocket3_Microstep_1PinNumber,
-		kSocket3_Microstep_2PinNumber,
-		kSocket3_VrefPinNumber> motor_3;
-
-Stepper<kSocket4_StepPinNumber,
-		kSocket4_DirPinNumber,
-		kSocket4_EnablePinNumber,
-		kSocket4_Microstep_0PinNumber,
-		kSocket4_Microstep_1PinNumber,
-		kSocket4_Microstep_2PinNumber,
-		kSocket4_VrefPinNumber> motor_4;
-
-Stepper<kSocket5_StepPinNumber,
-		kSocket5_DirPinNumber,
-		kSocket5_EnablePinNumber,
-		kSocket5_Microstep_0PinNumber,
-		kSocket5_Microstep_1PinNumber,
-		kSocket5_Microstep_2PinNumber,
-		kSocket5_VrefPinNumber> motor_5;
-
-Stepper<kSocket6_StepPinNumber,
-		kSocket6_DirPinNumber,
-		kSocket6_EnablePinNumber,
-		kSocket6_Microstep_0PinNumber,
-		kSocket6_Microstep_1PinNumber,
-		kSocket6_Microstep_2PinNumber,
-		kSocket6_VrefPinNumber> motor_6;
-
-#endif // __ARM
 
 /************************************************************************************
  **** CODE **************************************************************************
@@ -220,14 +104,6 @@ static void _init_motor_geometry(void)
     st_cfg.mot[MOTOR_4].step_angle = M4_STEP_ANGLE;
     st_cfg.mot[MOTOR_4].travel_rev = M4_TRAVEL_PER_REV;
     st_cfg.mot[MOTOR_4].microsteps = M4_MICROSTEPS;
-#ifdef __ARM
-    st_cfg.mot[MOTOR_5].step_angle = M5_STEP_ANGLE;
-    st_cfg.mot[MOTOR_5].travel_rev = M5_TRAVEL_PER_REV;
-    st_cfg.mot[MOTOR_5].microsteps = M5_MICROSTEPS;
-    st_cfg.mot[MOTOR_6].step_angle = M6_STEP_ANGLE;
-    st_cfg.mot[MOTOR_6].travel_rev = M6_TRAVEL_PER_REV;
-    st_cfg.mot[MOTOR_6].microsteps = M6_MICROSTEPS;
-#endif
 }
 
 void stepper_init()
@@ -271,28 +147,6 @@ void stepper_init()
 	stepper_reset();                            // reset steppers to known state
 #endif // __AVR
 
-#ifdef __ARM
-	// setup DDA timer (see FOOTNOTE)
-	dda_timer.setInterrupts(kInterruptOnOverflow | kInterruptOnMatchA | kInterruptPriorityHighest);
-	dda_timer.setDutyCycleA(0.25);
-
-	// setup DWELL timer
-	dwell_timer.setInterrupts(kInterruptOnOverflow | kInterruptPriorityHighest);
-
-	// setup software interrupt load timer
-	load_timer.setInterrupts(kInterruptOnSoftwareTrigger | kInterruptPriorityLow);
-
-	// setup software interrupt exec timer & initial condition
-	exec_timer.setInterrupts(kInterruptOnSoftwareTrigger | kInterruptPriorityLowest);
-	st_pre.buffer_state = PREP_BUFFER_OWNED_BY_EXEC;
-
-	// setup motor power levels and apply power level to stepper drivers
-	for (uint8_t motor=0; motor<MOTORS; motor++) {
-		_set_motor_power_level(motor, st_cfg.mot[motor].power_level_scaled);
-		st_run.mot[motor].power_level_dynamic = st_cfg.mot[motor].power_level_scaled;
-	}
-//	motor_1.vref = 0.25; // example of how to set vref duty cycle directly. Freq already set to 500000 Hz.
-#endif // __ARM
 }
 
 /*
@@ -317,10 +171,6 @@ void stepper_reset()
     TIMER_DWELL.INTFLAGS = TC0_OVFIF_bm;
     TIMER_LOAD.INTFLAGS = TC0_OVFIF_bm;
     TIMER_EXEC.INTFLAGS = TC0_OVFIF_bm;
-#endif
-#ifdef __ARM
-    dda_timer.stop();                                   // stop all movement
-    dwell_timer.stop();
 #endif
 
     st_pre.block_type = BLOCK_TYPE_NULL;               // discard any prepared move after a halt
@@ -433,7 +283,7 @@ void stepper_init_complete(void)
     stepper_configured = true;
 }
 
-static bool _stepper_configuration_busy()
+bool st_configuration_busy(void)
 {
 #ifdef __AVR
     uint8_t saved_sreg = SREG;
@@ -454,7 +304,7 @@ static bool _stepper_configuration_busy()
 stat_t st_clc(nvObj_t *nv)	// clear diagnostic counters, reset stepper prep
 {
     (void)nv;
-    if (_stepper_configuration_busy()) {
+    if (st_configuration_busy()) {
         return (STAT_COMMAND_NOT_ACCEPTED);
     }
 
@@ -499,16 +349,6 @@ static void _deenergize_motor(const uint8_t motor)
 	}
 	st_run.mot[motor].power_state = MOTOR_OFF;
 #endif
-#ifdef __ARM
-	// Motors that are not defined are not compiled. Saves some ugly #ifdef code
-	if (!motor_1.enable.isNull()) if (motor == MOTOR_1) motor_1.enable.set();	// set disables the motor
-	if (!motor_2.enable.isNull()) if (motor == MOTOR_2) motor_2.enable.set();
-	if (!motor_3.enable.isNull()) if (motor == MOTOR_3) motor_3.enable.set();
-	if (!motor_4.enable.isNull()) if (motor == MOTOR_4) motor_4.enable.set();
-	if (!motor_5.enable.isNull()) if (motor == MOTOR_5) motor_5.enable.set();
-	if (!motor_6.enable.isNull()) if (motor == MOTOR_6) motor_6.enable.set();
-	st_run.mot[motor].power_state = MOTOR_OFF;
-#endif
 }
 
 static void _energize_motor(const uint8_t motor)
@@ -525,16 +365,6 @@ static void _energize_motor(const uint8_t motor)
 		case (MOTOR_4): { PORT_MOTOR_4_VPORT.OUT &= ~MOTOR_ENABLE_BIT_bm; break; }
 	}
 #endif
-#ifdef __ARM
-	// Motors that are not defined are not compiled. Saves some ugly #ifdef code
-	//	case (MOTOR_1): { motor_1.energize(MOTOR_1); break; }
-	if (!motor_1.enable.isNull()) if (motor == MOTOR_1) motor_1.energize(MOTOR_1);
-	if (!motor_2.enable.isNull()) if (motor == MOTOR_2) motor_2.energize(MOTOR_2);
-	if (!motor_3.enable.isNull()) if (motor == MOTOR_3) motor_3.energize(MOTOR_3);
-	if (!motor_4.enable.isNull()) if (motor == MOTOR_4) motor_4.energize(MOTOR_4);
-	if (!motor_5.enable.isNull()) if (motor == MOTOR_5) motor_5.energize(MOTOR_5);
-	if (!motor_6.enable.isNull()) if (motor == MOTOR_6) motor_6.energize(MOTOR_6);
-#endif
 	st_run.mot[motor].power_state = MOTOR_POWER_TIMEOUT_START;
 }
 
@@ -545,18 +375,6 @@ static void _energize_motor(const uint8_t motor)
  *		st_cfg.mot[motor].power_level_scaled
  *		st_run.mot[motor].power_level_dynamic
  */
-#ifdef __ARM
-static void _set_motor_power_level(const uint8_t motor, const float power_level)
-{
-	// power_level must be scaled properly for the driver's Vref voltage requirements
-	if (!motor_1.enable.isNull()) if (motor == MOTOR_1) motor_1.vref = power_level;
-	if (!motor_2.enable.isNull()) if (motor == MOTOR_2) motor_2.vref = power_level;
-	if (!motor_3.enable.isNull()) if (motor == MOTOR_3) motor_3.vref = power_level;
-	if (!motor_4.enable.isNull()) if (motor == MOTOR_4) motor_4.vref = power_level;
-	if (!motor_5.enable.isNull()) if (motor == MOTOR_5) motor_5.vref = power_level;
-	if (!motor_6.enable.isNull()) if (motor == MOTOR_6) motor_6.vref = power_level;
-}
-#endif
 
 void st_energize_motors()
 {
@@ -564,9 +382,6 @@ void st_energize_motors()
 		_energize_motor(motor);
 		st_run.mot[motor].power_state = MOTOR_POWER_TIMEOUT_START;
 	}
-#ifdef __ARM
-	common_enable.clear();			// enable gShield common enable
-#endif
 }
 
 void st_deenergize_motors()
@@ -574,9 +389,6 @@ void st_deenergize_motors()
 	for (uint8_t motor = MOTOR_1; motor < MOTORS; motor++) {
 		_deenergize_motor(motor);
 	}
-#ifdef __ARM
-	common_enable.set();			// disable gShield common enable
-#endif
 }
 
 /*
@@ -751,72 +563,6 @@ return; }
 }
 #endif // __AVR
 
-#ifdef __ARM
-/*
- *	This interrupt is really 2 interrupts. It fires on timer overflow and also on match.
- *	Overflow interrupts are used to set step pins, match interrupts clear step pins.
- *	This way the duty cycle of the stepper pulse can be controlled by setting the match value.
- *
- *	Note that the motor_N.step.isNull() tests are compile-time tests, not run-time tests.
- *	If motor_N is not defined that if{} clause (i.e. that motor) drops out of the complied code.
- */
-namespace Motate {			// Must define timer interrupts inside the Motate namespace
-MOTATE_TIMER_INTERRUPT(dda_timer_num)
-{
-//    dda_debug_pin1 = 1;
-	uint32_t interrupt_cause = dda_timer.getInterruptCause();	// also clears interrupt condition
-
-	if (interrupt_cause == kInterruptOnOverflow) {
-
-		if (!motor_1.step.isNull() && (st_run.mot[MOTOR_1].substep_accumulator += st_run.mot[MOTOR_1].substep_increment) > 0) {
-			motor_1.step.set();		// turn step bit on
-			st_run.mot[MOTOR_1].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_1);
-		}
-		if (!motor_2.step.isNull() && (st_run.mot[MOTOR_2].substep_accumulator += st_run.mot[MOTOR_2].substep_increment) > 0) {
-			motor_2.step.set();
-			st_run.mot[MOTOR_2].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_2);
-		}
-		if (!motor_3.step.isNull() && (st_run.mot[MOTOR_3].substep_accumulator += st_run.mot[MOTOR_3].substep_increment) > 0) {
-			motor_3.step.set();
-			st_run.mot[MOTOR_3].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_3);
-		}
-		if (!motor_4.step.isNull() && (st_run.mot[MOTOR_4].substep_accumulator += st_run.mot[MOTOR_4].substep_increment) > 0) {
-			motor_4.step.set();
-			st_run.mot[MOTOR_4].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_4);
-		}
-		if (!motor_5.step.isNull() && (st_run.mot[MOTOR_5].substep_accumulator += st_run.mot[MOTOR_5].substep_increment) > 0) {
-			motor_5.step.set();
-			st_run.mot[MOTOR_5].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_5);
-		}
-		if (!motor_6.step.isNull() && (st_run.mot[MOTOR_6].substep_accumulator += st_run.mot[MOTOR_6].substep_increment) > 0) {
-			motor_6.step.set();
-			st_run.mot[MOTOR_6].substep_accumulator -= st_run.dda_ticks_X_substeps;
-			INCREMENT_ENCODER(MOTOR_6);
-		}
-
-	} else if (interrupt_cause == kInterruptOnMatchA) {
-		motor_1.step.clear();							// turn step bits off
-		motor_2.step.clear();
-		motor_3.step.clear();
-		motor_4.step.clear();
-		motor_5.step.clear();
-		motor_6.step.clear();
-
-		if (--st_run.dda_ticks_downcount != 0) return;
-
-		// process end of segment
-		dda_timer.stop();								// turn it off or it will keep stepping out the last segment
-		_load_move();									// load the next move at the current interrupt level
-	}
-} // MOTATE_TIMER_INTERRUPT
-} // namespace Motate
-
-#endif // __ARM
 
 /***** Dwell Interrupt Service Routine **************************************************
  * ISR - DDA timer interrupt routine - service ticks from DDA timer
@@ -830,18 +576,6 @@ ISR(TIMER_DWELL_ISR_vect) {								// DWELL timer interrupt
 		_load_move();
 	}
 }
-#endif
-#ifdef __ARM
-namespace Motate {			// Must define timer interrupts inside the Motate namespace
-MOTATE_TIMER_INTERRUPT(dwell_timer_num)
-{
-	dwell_timer.getInterruptCause(); // read SR to clear interrupt condition
-	if (--st_run.dda_ticks_downcount == 0) {
-		dwell_timer.stop();
-		_load_move();
-	}
-}
-} // namespace Motate
 #endif
 
 /****************************************************************************************
@@ -881,29 +615,6 @@ ISR(TIMER_EXEC_ISR_vect) {
 }
 #endif // __AVR
 
-#ifdef __ARM
-void st_request_exec_move()
-{
-	if (st_pre.buffer_state == PREP_BUFFER_OWNED_BY_EXEC) {// bother interrupting
-		exec_timer.setInterruptPending();
-	}
-}
-
-namespace Motate {	// Define timer inside Motate namespace
-	MOTATE_TIMER_INTERRUPT(exec_timer_num)				// exec move SW interrupt
-	{
-		exec_timer.getInterruptCause();					// clears the interrupt condition
-		if (st_pre.buffer_state == PREP_BUFFER_OWNED_BY_EXEC) {
-			if (mp_exec_move() != STAT_NOOP) {
-				st_pre.buffer_state = PREP_BUFFER_OWNED_BY_LOADER; // flip it back
-				_request_load_move();
-			}
-			cm_position_changed();						// the runtime position moved (E166)
-		}
-	}
-} // namespace Motate
-
-#endif // __ARM
 
 /****************************************************************************************
  * Loader sequencing code
@@ -933,25 +644,6 @@ ISR(TIMER_LOAD_ISR_vect) {										// load steppers SW interrupt
 }
 #endif // __AVR
 
-#ifdef __ARM
-static void _request_load_move()
-{
-	if (st_runtime_isbusy()) {
-		return;													// don't request a load if the runtime is busy
-	}
-	if (st_pre.buffer_state == PREP_BUFFER_OWNED_BY_LOADER) {	// bother interrupting
-		load_timer.setInterruptPending();
-	}
-}
-
-namespace Motate {	// Define timer inside Motate namespace
-	MOTATE_TIMER_INTERRUPT(load_timer_num)						// load steppers SW interrupt
-	{
-		load_timer.getInterruptCause();							// read SR to clear interrupt condition
-		_load_move();
-	}
-} // namespace Motate
-#endif // __ARM
 
 /****************************************************************************************
  * _load_move() - Dequeue move and load into stepper struct
@@ -1517,200 +1209,6 @@ void st_prep_dwell(float microseconds)
 }
 
 /*
- * _set_hw_microsteps() - set microsteps in hardware
- *
- *	For now the microsteps is the same as the microsteps (1,2,4,8)
- *	This may change if microstep morphing is implemented.
- */
-
-static void _set_hw_microsteps(const uint8_t motor, const uint8_t microsteps)
-{
-#ifdef __ARM
-	switch (motor) {
-		if (!motor_1.enable.isNull()) case (MOTOR_1): { motor_1.setMicrosteps(microsteps); break; }
-		if (!motor_2.enable.isNull()) case (MOTOR_2): { motor_2.setMicrosteps(microsteps); break; }
-		if (!motor_3.enable.isNull()) case (MOTOR_3): { motor_3.setMicrosteps(microsteps); break; }
-		if (!motor_4.enable.isNull()) case (MOTOR_4): { motor_4.setMicrosteps(microsteps); break; }
-		if (!motor_5.enable.isNull()) case (MOTOR_5): { motor_5.setMicrosteps(microsteps); break; }
-		if (!motor_6.enable.isNull()) case (MOTOR_6): { motor_6.setMicrosteps(microsteps); break; }
-	}
-#endif //__ARM
-#ifdef __AVR
-	if (microsteps == 8) {
-		hw.st_port[motor]->OUTSET = MICROSTEP_BIT_0_bm;
-		hw.st_port[motor]->OUTSET = MICROSTEP_BIT_1_bm;
-	} else if (microsteps == 4) {
-		hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_0_bm;
-		hw.st_port[motor]->OUTSET = MICROSTEP_BIT_1_bm;
-	} else if (microsteps == 2) {
-		hw.st_port[motor]->OUTSET = MICROSTEP_BIT_0_bm;
-		hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_1_bm;
-	} else if (microsteps == 1) {
-		hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_0_bm;
-		hw.st_port[motor]->OUTCLR = MICROSTEP_BIT_1_bm;
-	}
-#endif // __AVR
-}
-
-
-/***********************************************************************************
- * CONFIGURATION AND INTERFACE FUNCTIONS
- * Functions to get and set variables from the cfgArray table
- ***********************************************************************************/
-
-/* HELPERS
- * _get_motor() - helper to return motor number as an index
- */
-
-static int8_t _get_motor(const nvObj_t *nv)
-{
-    return ((nv->group[0] ? nv->group[0] : nv->token[0]) - 0x31);
-}
-
-/*
- * st_motor_is_rotary() - the motor of a motor row ($Ntr...) drives A, B or C
- *
- *	Its travel per revolution is then in degrees, so G20 must not convert it (N71).
- */
-bool st_motor_is_rotary(const nvObj_t *nv)
-{
-    int8_t m = _get_motor(nv);
-    return ((m >= 0) && (m < MOTORS) && (st_cfg.mot[m].motor_map >= AXIS_A) && (st_cfg.mot[m].motor_map <= AXIS_C));
-}
-
-/*
- * _set_motor_steps_per_unit() - what it says
- * This function will need to be rethought if microstep morphing is implemented
- */
-
-// Reject geometry that is nonfinite or cannot run even at the smallest usable
-// G94 feed (EPSILON units/min). Actual move rates are limited separately.
-static bool _motor_geometry_valid(float angle, float travel, uint32_t microsteps)
-{
-    float product = travel * angle;
-    float steps = (360.0f * microsteps) / product;
-    float units = product / (360.0f * microsteps);
-    return isfinite(steps) && (steps > 0) &&
-        (steps <= (0.9f * FREQUENCY_DDA * 60.0f / EPSILON)) &&
-        isfinite(units) && (units > 0);
-}
-
-static void _set_motor_steps_per_unit(nvObj_t *nv)
-{
-	uint8_t m = _get_motor(nv);
-	st_cfg.mot[m].units_per_step = (st_cfg.mot[m].travel_rev * st_cfg.mot[m].step_angle) / (360.0f * st_cfg.mot[m].microsteps); // unused
-    st_cfg.mot[m].steps_per_unit = (360.0f * st_cfg.mot[m].microsteps) / (st_cfg.mot[m].travel_rev * st_cfg.mot[m].step_angle);
-	stepper_reset();
-    st_refresh_move_time();
-}
-
-/* PER-MOTOR FUNCTIONS
- * st_set_sa() - set motor step angle
- * st_set_tr() - set travel per motor revolution
- * st_set_mi() - set motor microsteps
- * st_set_pm() - set motor power mode
- * st_set_pl() - set motor power level
- */
-
-stat_t st_set_sa(nvObj_t *nv)			// motor step angle
-{
-    if (_stepper_configuration_busy()) {
-        return (STAT_COMMAND_NOT_ACCEPTED);
-    }
-	if (!(nv->value_flt > 0) || !isfinite(nv->value_flt)) {	// 0 or less made steps/unit infinite or negative (E158)
-		return (STAT_INPUT_LESS_THAN_MIN_VALUE);
-	}
-
-    uint8_t m = _get_motor(nv);
-    if (!_motor_geometry_valid(nv->value_flt, st_cfg.mot[m].travel_rev, st_cfg.mot[m].microsteps)) {
-        return (STAT_INPUT_VALUE_RANGE_ERROR);
-    }
-	set_flt(nv);
-	_set_motor_steps_per_unit(nv);
-	return(STAT_OK);
-}
-
-stat_t st_set_tr(nvObj_t *nv)			// motor travel per revolution
-{
-    if (_stepper_configuration_busy()) {
-        return (STAT_COMMAND_NOT_ACCEPTED);
-    }
-	if (!(nv->value_flt > 0) || !isfinite(nv->value_flt)) {	// 0 or less made steps/unit infinite or negative (E158)
-		return (STAT_INPUT_LESS_THAN_MIN_VALUE);
-	}
-
-    uint8_t m = _get_motor(nv);
-    bool rotary = st_motor_is_rotary(nv);           // degrees per revolution: no inch conversion (N71)
-    float tr = rotary ? nv->value_flt : _to_millimeters(nv->value_flt);
-    if (!_motor_geometry_valid(st_cfg.mot[m].step_angle, tr, st_cfg.mot[m].microsteps)) {
-        return (STAT_INPUT_VALUE_RANGE_ERROR);
-    }
-	if (rotary) { set_flt(nv); } else { set_flu(nv); }
-	_set_motor_steps_per_unit(nv);
-	return(STAT_OK);
-}
-
-stat_t st_set_mi(nvObj_t *nv)			// motor microsteps
-{
-    if (_stepper_configuration_busy()) {
-        return (STAT_COMMAND_NOT_ACCEPTED);
-    }
-
-    uint32_t mi = nv->value_int;
-	if (mi == 0) {						// no steps at all (E158)
-		return (STAT_INPUT_LESS_THAN_MIN_VALUE);
-	}
-    uint8_t m = _get_motor(nv);
-    if (!_motor_geometry_valid(st_cfg.mot[m].step_angle, st_cfg.mot[m].travel_rev, mi)) {
-        return (STAT_INPUT_VALUE_RANGE_ERROR);
-    }
-	if ((mi != 1) && (mi != 2) && (mi != 4) && (mi != 8)) {
-		return (STAT_INPUT_VALUE_RANGE_ERROR); // only the modes selected by the driver pins
-	}
-	set_u32(nv); // validated before storage, scaling or the uint8_t hardware call
-	_set_motor_steps_per_unit(nv);
-	_set_hw_microsteps(_get_motor(nv), nv->value_int);
-	return (STAT_OK);
-}
-
-stat_t st_set_pm(nvObj_t *nv)			// motor power mode
-{
-	if (nv->value_int >= MOTOR_POWER_MODE_MAX_VALUE) {
-        return (STAT_INPUT_VALUE_RANGE_ERROR);
-    }
-	set_ui8(nv);
-	return (STAT_OK);
-	// NOTE: The motor power callback makes these settings take effect immediately
-}
-
-/*
- * st_set_pl() - set motor power level
- *
- *	Input value may vary from 0.000 to 1.000 The setting is scaled to allowable PWM range.
- *	This function sets both the scaled and dynamic power levels, and applies the
- *	scaled value to the vref.
- */
-stat_t st_set_pl(nvObj_t *nv)	// motor power level
-{
-    (void)nv;
-#ifdef __ARM
-	if (nv->value_flt < (float)0.0) {
-        nv->value_flt = 0.0;
-    }
-	if (nv->value_flt > (float)1.0) {
-        nv->value_flt = 1; {
-	}
-	set_flt(nv);	// set power_setting value in the motor config struct (st)
-
-	uint8_t m = _get_motor(nv);
-	st_cfg.mot[m].power_level_scaled = (nv->value_flt * POWER_LEVEL_SCALE_FACTOR);
-	st_run.mot[m].power_level_dynamic = (st_cfg.mot[m].power_level_scaled);
-	_set_motor_power_level(m, st_cfg.mot[m].power_level_scaled);
-#endif
-	return(STAT_OK);
-}
-
-/*
  * st_get_pwr()	- get motor enable power state
  */
 // pwr rows sit in the "pwr" group, so the motor is the token's last digit, not group[0] (E108)
@@ -1772,78 +1270,3 @@ stat_t st_set_me(nvObj_t *nv) // seconds of explicit hold, or zero/null for the 
     st_energize_motors();
     return (STAT_OK);
 }
-
-/***********************************************************************************
- * TEXT MODE SUPPORT
- * Functions to print variables from the cfgArray table
- ***********************************************************************************/
-
-#ifdef __TEXT_MODE
-
-static const char msg_units0[] PROGMEM = " in";	// used by generic print functions
-static const char msg_units1[] PROGMEM = " mm";
-static const char msg_units2[] PROGMEM = " deg";
-static const char *const msg_units[] PROGMEM = { msg_units0, msg_units1, msg_units2 };
-#define DEGREE_INDEX 2
-
-static const char fmt_me[] PROGMEM = "motors energized\n";
-static const char fmt_md[] PROGMEM = "motors de-energized\n";
-static const char fmt_mt[] PROGMEM = "[mt]  motor idle timeout%14.2f Sec\n";
-static const char fmt_0ma[] PROGMEM = "[%s%s] m%s map to axis%15d [0=X,1=Y,2=Z...]\n";
-static const char fmt_0sa[] PROGMEM = "[%s%s] m%s step angle%20.3f%s\n";
-static const char fmt_0tr[] PROGMEM = "[%s%s] m%s travel per revolution%10.4f%s\n";
-static const char fmt_0mi[] PROGMEM = "[%s%s] m%s microsteps%16lu [1,2,4,8]\n";
-static const char fmt_0po[] PROGMEM = "[%s%s] m%s polarity%18d [0=normal,1=reverse]\n";
-static const char fmt_0pm[] PROGMEM = "[%s%s] m%s power management%10d [0=disabled,1=always on,2=in cycle,3=when moving]\n";
-static const char fmt_0pl[] PROGMEM = "[%s%s] m%s motor power level%13.3f [0.000=minimum, 1.000=maximum]\n";
-static const char fmt_pwr[] PROGMEM = "Motor %c power enabled state:%2d\n";
-
-void st_print_mt(nvObj_t *nv) { text_print_flt(nv, fmt_mt);}
-void st_print_me(nvObj_t *nv) { text_print_nul(nv, fmt_me);}
-void st_print_md(nvObj_t *nv) { text_print_nul(nv, fmt_md);}
-
-static void _print_motor_ui8(nvObj_t *nv, const char *format)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->group, nv->token, nv->group, (uint8_t)nv->value_int);
-    text_finalize_message(msg);
-}
-
-static void _print_motor_u32(nvObj_t *nv, const char *format)		// microsteps are a uint32_t (E111)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->group, nv->token, nv->group, (uint32_t)nv->value_int);
-    text_finalize_message(msg);
-}
-
-static void _print_motor_flt_units(nvObj_t *nv, const char *format, uint8_t units)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->group, nv->token, nv->group, nv->value_flt, GET_TEXT_ITEM(msg_units, units));
-    text_finalize_message(msg);
-}
-
-static void _print_motor_flt(nvObj_t *nv, const char *format)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->group, nv->token, nv->group, nv->value_flt);
-    text_finalize_message(msg);
-}
-
-static void _print_motor_pwr(nvObj_t *nv, const char *format)
-{
-    char msg[NV_MESSAGE_LEN];
-    sprintf_P(msg, format, nv->token[strlen(nv->token) - 1], (int)nv->value_int);	// motor digit, integer state (E108)
-    text_finalize_message(msg);
-}
-
-void st_print_ma(nvObj_t *nv) { _print_motor_ui8(nv, fmt_0ma);}
-void st_print_sa(nvObj_t *nv) { _print_motor_flt_units(nv, fmt_0sa, DEGREE_INDEX);}
-void st_print_tr(nvObj_t *nv) { _print_motor_flt_units(nv, fmt_0tr, st_motor_is_rotary(nv) ? DEGREES : cm_get_units_mode(MODEL));}
-void st_print_mi(nvObj_t *nv) { _print_motor_u32(nv, fmt_0mi);}
-void st_print_po(nvObj_t *nv) { _print_motor_ui8(nv, fmt_0po);}
-void st_print_pm(nvObj_t *nv) { _print_motor_ui8(nv, fmt_0pm);}
-void st_print_pl(nvObj_t *nv) { _print_motor_flt(nv, fmt_0pl);}
-void st_print_pwr(nvObj_t *nv){ _print_motor_pwr(nv, fmt_pwr);}
-
-#endif // __TEXT_MODE

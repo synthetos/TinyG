@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from source_extract import function
+from source_extract import function, stepper_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,7 +34,7 @@ class MicrostepsPrint(unittest.TestCase):
         cc = shutil.which("cc")
         if not cc:
             self.skipTest("host C compiler not installed")
-        source = (ROOT / "firmware/tinyg/stepper.c").read_text()
+        source = stepper_source(ROOT/'firmware/tinyg')
         fmt = re.search(r"static const char fmt_0mi\[\] PROGMEM = [^\n]*", source).group(0)
         code = PRELUDE + fmt + "\n"
         code += function(source, r"static void _print_motor_u32\([^;{}]*\)(?=[^\n{;]*\n?\s*\{)") + "\n"

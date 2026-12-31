@@ -47,7 +47,22 @@ def binary32(source):
     return FLOAT_TOKENS.sub(literal, source)
 
 
+SPLIT_FROM = {"config.c": ("config.c", "config_nvm.c", "nv_list.c"),   # files split from config.c and stepper.c
+              "stepper.c": ("stepper.c", "stepper_config.c")}
+
+
 def extract(fw, filename, name):
+    """The definition of name with a #line marker; for a split file, from whichever part defines it."""
+    parts = [part for part in SPLIT_FROM.get(filename, (filename,)) if (fw / part).exists()]
+    for part in parts[:-1]:
+        try:
+            return _extract(fw, part, name)
+        except AssertionError:
+            continue
+    return _extract(fw, parts[-1], name)
+
+
+def _extract(fw, filename, name):
     source = (fw / filename).read_text(encoding="latin1")
     signature = (r'(?:static )?(?:void|bool|char(?:\s*\*)?|nvObj_t\s*\*|'
                  r'stat_t|uint8_t)\s*' + re.escape(name) +

@@ -10,14 +10,14 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, config_source
 from config_fallback_source import fallback_source, REFUSING_SETTER
 ROOT=Path(__file__).resolve().parents[2]
 FW=ROOT/'firmware/tinyg'
 
 class AppendedConfigBoot(unittest.TestCase):
  def test_boot_and_migration_every_append_order(self):
-  app=(FW/'config_app.c').read_text();config=(FW/'config.c').read_text()
+  app=(FW/'config_app.c').read_text();config=config_source(FW)
   fixtures=json.loads((Path(__file__).parent/'fixtures/appended_config_rows.json').read_text())
   def token(line):
    m=re.match(r'\s*\{\s*"[^"]*"\s*,\s*"([^"]*)"',line)

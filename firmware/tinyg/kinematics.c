@@ -116,16 +116,5 @@ static void _inverse_kinematics(const float travel[], float joint[])
 }
 
 /*
- * kn_forward_kinematics() - forward kinematics for a cartesian machine
  */
-
-void kn_forward_kinematics(const float steps[], float travel[])
-{
-	for (uint8_t i=0; i<AXES; i++) {
-		travel[i] = 0;
-	}
-    for (uint8_t motor=0; motor<MOTORS; motor++) {
-        travel[st_cfg.mot[motor].motor_map] = steps[motor] * st_cfg.mot[motor].units_per_step;
-    }
-}
 

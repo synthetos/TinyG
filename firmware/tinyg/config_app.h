@@ -61,10 +61,6 @@ bool prep_float(nvObj_t *nv);       // pre-process float values for units and il
 stat_t set_baud_callback(void);
 
 // job config
-void job_print_job(nvObj_t *nv);
-stat_t job_get(nvObj_t *nv);
-stat_t job_set(nvObj_t *nv);
-uint8_t job_report_callback();
 
 /***********************************************************************************
  * TEXT MODE SUPPORT
@@ -83,7 +79,6 @@ uint8_t job_report_callback();
 	void cfg_print_os(nvObj_t *nv);
 	void cfg_print_baud(nvObj_t *nv);
 	void cfg_print_net(nvObj_t *nv);
-	void cfg_print_rx(nvObj_t *nv);
 
 #else
 
@@ -97,7 +92,6 @@ uint8_t job_report_callback();
 	#define cfg_print_os tx_print_stub
 	#define cfg_print_baud tx_print_stub
 	#define cfg_print_net tx_print_stub
-	#define cfg_print_rx tx_print_stub
 
 #endif // __TEXT_MODE
 

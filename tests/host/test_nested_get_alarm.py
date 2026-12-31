@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import input_harness as harness
-from source_extract import function
+from source_extract import function, config_source
 
 
 class NestedGetAlarm(unittest.TestCase):
@@ -26,7 +26,7 @@ class NestedGetAlarm(unittest.TestCase):
             function((harness.FW/'runtime.c').read_text(), r'stat_t rt_set_grp\('))
         fixture=fixture.replace('stat_t set_grp(nvObj_t *n) { (void)n; return STAT_OK; }',
             'bool nv_refused_in_cycle(nvObj_t *nv);\ncontroller_t cs;\n'+
-            function((harness.FW/'config.c').read_text(),r'stat_t set_grp\('))
+            function(config_source(harness.FW),r'stat_t set_grp\('))
         fixture=fixture.replace('static void reset(void) {','static void reset(void) {\n    cs.comm_mode=JSON_MODE;')
         (out/'json_prelude.h').write_text(fixture)
         with patch.object(harness,'FIXTURES',out):

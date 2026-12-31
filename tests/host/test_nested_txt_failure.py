@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class NestedTxtFailure(unittest.TestCase):
     def test_recursive_failure_and_success_serialize(self):
         source = (ROOT / 'firmware/tinyg/json_parser.c').read_text()
+        serializer = (ROOT / 'firmware/tinyg/json_serialize.c').read_text()
         code = r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -75,8 +76,8 @@ void json_relax(char *s){(void)s;}
 '''
         code += function(source, r'static bool _motion_sync_envelope\([^;{}]*\)(?=\s*\{)')
         code += RUNTIME_STUBS + '\nstatic stat_t _settings_line_preflight(nvObj_t *nv, char *s) { (void)nv; (void)s; return 0; }\n' + function(source, r'static stat_t _json_parser_kernal\([^;{}]*\)(?=\s*\{)')
-        code += function(source, r'static char \*_serialize_string\([^;{}]*\)(?=\s*\{)')
-        code += function(source, r'int16_t json_serialize\([^;{}]*\)(?=\s*\{)')
+        code += function(serializer, r'static char \*_serialize_string\([^;{}]*\)(?=\s*\{)')
+        code += function(serializer, r'int16_t json_serialize\([^;{}]*\)(?=\s*\{)')
         code += r'''
 int main(void){
  for(int bad=1;bad>=0;bad--){

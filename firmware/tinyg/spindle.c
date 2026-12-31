@@ -350,17 +350,6 @@ static void _exec_spindle_control(float *value, bool *flags)
     if (on == spindle_cfg.enable_polarity) { gpio_set_bit_on(SPINDLE_BIT); }
     else                                  { gpio_set_bit_off(SPINDLE_BIT); }
 #endif // __AVR
-#ifdef __ARM
-	if (spindle_mode == SPINDLE_CW) {
-		spindle_enable_pin.set();
-		spindle_dir_pin.clear();
-	} else if (spindle_mode == SPINDLE_CCW) {
-		spindle_enable_pin.set();
-		spindle_dir_pin.set();
-	} else {
-		spindle_enable_pin.clear();	// failsafe: any error causes stop
-	}
-#endif // __ARM
 
 	// PWM spindle control
 	_spindle_update(spindle_mode);
@@ -373,7 +362,6 @@ static void _exec_spindle_control(float *value, bool *flags)
 
 /*
  * cm_set_spindle_speed() 	- queue the S parameter to the planner buffer
- * cm_exec_spindle_speed() 	- execute the S command (called from the planner buffer)
  * _exec_spindle_speed()	- spindle speed callback from planner queue
  */
 stat_t cm_set_spindle_speed(float speed)
@@ -384,11 +372,6 @@ stat_t cm_set_spindle_speed(float speed)
 	float value[AXES] = { speed };
 	mp_queue_command_class(_exec_spindle_speed, value, FLAGS_ONE, FL_CLS_SPINDLE);
 	return (STAT_OK);
-}
-
-void cm_exec_spindle_speed(float speed)
-{
-	cm_set_spindle_speed(speed);
 }
 
 static void _exec_spindle_speed(float *value, bool *flags)

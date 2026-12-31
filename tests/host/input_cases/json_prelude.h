@@ -59,6 +59,7 @@ stat_t set_grp(nvObj_t *n) { (void)n; return STAT_OK; }
 bool mp_has_runnable_buffer(void) { return false; }
 bool mp_runtime_is_idle(void) { return true; }
 static bool config_loaded = true;
+bool config_is_loaded(void) { return (config_loaded); }   /* config_nvm.c */
 bool cfg_has_flag(index_t i, uint8_t mask) { (void)i; (void)mask; return false; }
 static stat_t sr_set(nvObj_t *n) { (void)n; return STAT_OK; }
 static stat_t srs_set(nvObj_t *n) { (void)n; return STAT_OK; }

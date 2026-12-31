@@ -128,14 +128,12 @@ stat_t json_set_jv(nvObj_t *nv);
 	void js_print_ej(nvObj_t *nv);
 	void js_print_jv(nvObj_t *nv);
 	void js_print_js(nvObj_t *nv);
-	void js_print_fs(nvObj_t *nv);
 
 #else
 
 	#define js_print_ej tx_print_stub
 	#define js_print_jv tx_print_stub
 	#define js_print_js tx_print_stub
-	#define js_print_fs tx_print_stub
 
 #endif // __TEXT_MODE
 

@@ -33,7 +33,8 @@ def _overtake(tg,control):
             break
     else:
         pytest.fail('planner did not reach its headroom gate')
-    # An older DATA row and a newer filling/data row bracket this priority CTRL.
+    # The planner is full, so the older DATA stays queued: this CTRL is read past it and answered first.
+    # One more DATA line follows it.
     tg.transport.write((control+'\nG4 P0.001\n').encode())
     end=time.monotonic()+1
     while True:

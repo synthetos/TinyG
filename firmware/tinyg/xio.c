@@ -55,7 +55,6 @@
  *	xio_open() - open a device indicated by the XIO_DEV number
  *	xio_ctrl() - set control flags for XIO_DEV device
  *	xio_gets() - get a string from the XIO_DEV device (non blocking line reader)
- *	xio_getc() - read a character from the XIO_DEV device (not stdio compatible)
  *	xio_putc() - write a character to the XIO_DEV device (not stdio compatible)
  *  xio_set_baud() - set baud rates for devices for which this is meaningful
  *
@@ -237,7 +236,6 @@ void xio_open_generic(uint8_t dev, x_open_t x_open,
  * PUBLIC ENTRY POINTS - access the functions via the XIO_DEV number
  * xio_open() - open function
  * xio_gets() - entry point for non-blocking get line function
- * xio_getc() - entry point for getc (not stdio compatible)
  * xio_putc() - entry point for putc (not stdio compatible)
  *
  * It might be prudent to run an assertion such as below, but we trust the callers:
@@ -252,11 +250,6 @@ FILE *xio_open(uint8_t dev, const char *addr, flags_t flags)
 int xio_gets(const uint8_t dev, char *buf, const int size)
 {
 	return (ds[dev].x_gets(&ds[dev], buf, size));
-}
-
-int xio_getc(const uint8_t dev)
-{
-	return (ds[dev].x_getc(&ds[dev].file));
 }
 
 int xio_putc(const uint8_t dev, const char c)

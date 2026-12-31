@@ -81,7 +81,7 @@ class StatusSlotSerializationTests(unittest.TestCase):
         code = PRELUDE + "\n".join(function(filename, name) for filename, name in (
             ("config.c", "get_u16"), ("report.c", "sr_get_se"),
             ("util.c", "strcat_signed"), ("util.c", "strcat_string"),
-            ("json_parser.c", "_serialize_string"), ("json_parser.c", "json_serialize"))) + EXERCISE
+            ("json_serialize.c", "_serialize_string"), ("json_serialize.c", "json_serialize"))) + EXERCISE
         with tempfile.TemporaryDirectory(prefix="tinyg-status-json-") as directory:
             path = pathlib.Path(directory)
             (path / "check.c").write_text(code)

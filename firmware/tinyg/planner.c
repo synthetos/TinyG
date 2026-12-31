@@ -328,21 +328,9 @@ stat_t mp_exec_dwell(mpBuf_t *bf)
 /**********************************************************************************
  * Planner helpers
  *
- * mp_get_planner_buffers()   - return # of available planner buffers
- * mp_planner_is_full()       - true if planner has no room for a new block
  * mp_has_runnable_buffer()   - true if next buffer is runnable, indicating motion has not stopped.
  * mp_is_it_phat_city_time() - test if there is time for non-essential processes
  */
-
-uint8_t mp_get_planner_buffers()
-{
-    return (mb.buffers_available);
-}
-
-bool mp_planner_is_full()
-{
-    return (mb.buffers_available < PLANNER_BUFFER_HEADROOM);
-}
 
 bool mp_has_runnable_buffer()
 {
@@ -407,10 +395,8 @@ bool mp_is_phat_city_time()
  *
  * mp_get_prev_buffer(bf)	Returns pointer to prev buffer in linked list
  * mp_get_next_buffer(bf)	Returns pointer to next buffer in linked list
- * mp_get_first_buffer(bf)	Returns pointer to first buffer, i.e. the running block
  * mp_get_last_buffer(bf)	Returns pointer to last buffer, i.e. last block (zero)
  * mp_clear_buffer(bf)		Zeroes the contents of the buffer
- * mp_copy_buffer(bf,bp)	Copies the contents of bp into bf - preserves links
  */
 
 uint8_t mp_get_planner_buffers_available(void) { return (mb.buffers_available);}
@@ -605,11 +591,6 @@ uint8_t mp_free_run_buffer()					// EMPTY current run buf & adv to next
 	return ((mb.w == mb.r) ? true : false); 	// return true if the queue emptied
 }
 
-mpBuf_t * mp_get_first_buffer(void)
-{
-	return(mp_get_run_buffer());	            // returns buffer or NULL if nothing's running
-}
-
 mpBuf_t * mp_get_last_buffer(void)
 {
 	mpBuf_t *bf = mp_get_run_buffer();
@@ -634,15 +615,6 @@ void mp_clear_buffer(mpBuf_t *bf)
 	mpBuf_t *nx = bf->nx;			// save pointers
 	mpBuf_t *pv = bf->pv;
 	memset(bf, 0, sizeof(mpBuf_t));
-	bf->nx = nx;					// restore pointers
-	bf->pv = pv;
-}
-
-void mp_copy_buffer(mpBuf_t *bf, const mpBuf_t *bp)
-{
-	mpBuf_t *nx = bf->nx;			// save pointers
-	mpBuf_t *pv = bf->pv;
- 	memcpy(bf, bp, sizeof(mpBuf_t));
 	bf->nx = nx;					// restore pointers
 	bf->pv = pv;
 }

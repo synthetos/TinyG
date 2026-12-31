@@ -31,8 +31,14 @@ Linux (Ubuntu) is the reference bench. macOS works the same way with `/dev/cu.us
    the Saleae device ID and its channel map, and the switchbox. On Linux use the stable `/dev/serial/by-id/...`
    paths, never `/dev/ttyUSB0`, which change with plug order. `ls -l /dev/serial/by-id/` lists them.
 5. **State directory.** The harness keeps flash records, failed-flash guards and avrdude logs in
-   `$TINYG_HIL_STATE`. Set it to a persistent directory (not `/tmp`), for example
-   `export TINYG_HIL_STATE=$HOME/tinyg-hil-state`.
+   `$TINYG_HIL_STATE`: an absolute path, or one that starts with `~/`. Unset, that is
+   `$XDG_STATE_HOME/tinyg-hil` (normally `~/.local/state/tinyg-hil`). On a bench that several users or
+   checkouts share, set it to one persistent directory (not `/tmp`), for example
+   `export TINYG_HIL_STATE=$HOME/tinyg-hil-state`. The failed-flash guard of a board is read from this
+   directory only, and its flash record from here or from a newer legacy `/tmp` record. So every checkout
+   that drives the board, old or new, must use the same directory: set the variable to a single absolute
+   path before mixing checkouts from before and after the default changed. An installation that still has
+   the earlier default directory keeps using it while the variable is unset.
 6. **Saleae (optional).** The harness drives Logic 2 through its MCP server at http://127.0.0.1:10530/mcp. Logic 2.4.50
    started with `--automation` serves it (and the automation API on port 10430), for example on Linux:
    `systemd-run --user --unit=logic2 --setenv=DISPLAY=:0 ~/apps/logic2/Logic-2.4.50-linux-x64.AppImage --no-sandbox --automation`.
@@ -48,7 +54,7 @@ Environment variables:
 | `TINYG_OWNER` | your name or agent name, shown to anyone waiting for the board lock |
 | `TINYG_BENCHES` | bench file path (default `~/.config/tinyg-hil/benches.json`) |
 | `TINYG_BUILD_IMAGE` | container image for `flash --build` (use `tinyg-avr-ci`) |
-| `TINYG_HIL_STATE` | persistent harness state directory |
+| `TINYG_HIL_STATE` | persistent harness state directory (default `~/.local/state/tinyg-hil`) |
 | `TINYG_SWITCHBOX_PORT` | switchbox port, instead of `--switchbox-port` or the bench file |
 
 ## Run

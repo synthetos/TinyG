@@ -4,7 +4,7 @@ import os
 import shutil
 import re
 import subprocess
-from source_extract import function
+from source_extract import function, gcode_decoders
 
 ROOT = Path(__file__).resolve().parents[2]
 FW = Path(os.environ.get('TINYG_FIRMWARE', ROOT / 'firmware/tinyg'))
@@ -15,6 +15,19 @@ def extract(source, name, filename):
     definition = function(source, r'(?:static )?(?:void|bool|char(?:\s*\*)?|nvObj_t\s*\*|stat_t|uint8_t)\s*' + re.escape(name) + r'\([^;{}]*\)(?=\s*(?://[^\n]*\n\s*)?\{)')
     line = source[:source.index(definition)].count('\n') + 1
     return f'\n#line {line} "{FW / filename}"\n' + definition
+
+
+CONFIG_FILES = ('config.c', 'config_nvm.c', 'nv_list.c')   # config.c and the files split from it
+
+
+def extract_config(name):
+    """extract() from whichever of the config files defines name."""
+    for filename in CONFIG_FILES:
+        try:
+            return extract((FW / filename).read_text(), name, filename)
+        except AssertionError:
+            continue
+    raise AssertionError(f'{name} not found in {CONFIG_FILES}')
 
 
 def build(kind, folder, prelude=None):
@@ -33,7 +46,7 @@ static int input_machine_state(void) {
     if kind == 'gcode':
         source = (FW / 'gcode_parser.c').read_text()
         code = pre + '\n'.join(x for x in source.splitlines() if x.startswith('#define SET_')) + '\n'
-        for name in ['_normalize_gcode_block', '_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', '_parse_gcode_block']:
+        for name in ['_normalize_gcode_block', '_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', *gcode_decoders(source), '_parse_gcode_block']:
             code += extract(source, name, 'gcode_parser.c')
         code += r'''
 #line 1 "input_fixture.c"
@@ -82,10 +95,9 @@ static int exercise(char *s,unsigned n) {
     else:
         source = (FW / 'json_parser.c').read_text()
         code = pre + extract((FW / machine_file).read_text(), 'cm_is_alarmed', machine_file)
-        config = (FW / 'config.c').read_text()
-        code += extract(config,'nv_reset_nv_list','config.c').replace('nv_reset_nv_list(', 'real_reset_nv_list(', 1)
+        code += extract_config('nv_reset_nv_list').replace('nv_reset_nv_list(', 'real_reset_nv_list(', 1)
         for name in ['nv_reset_nv','nv_next','nv_prev','nv_next_empty','set_nul','nv_refused_in_cycle','nv_set','nv_get','nv_copy_string']:
-            code += extract(config,name,'config.c')
+            code += extract_config(name)
         for name in ['str_asciify','str_unescape','str2float','str2long']:
             code += extract(util,name,'util.c')
         for name in ['_is_key_char','_scan_tid','_scan_rt','_skip_whitespace','_skip_quote','_value_type','_tokenize_json_string','_next_token','_marshall_nv_pair','_motion_sync_envelope','_settings_line_preflight','_json_parser_kernal','json_parser']:

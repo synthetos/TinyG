@@ -59,3 +59,23 @@ def canonical_machine_source(firmware, **read_options):
     return "\n".join((firmware / name).read_text(**read_options)
                      for name in ("canonical_machine.c", "cm_config.c", "coolant.c", "cm_modal.c", "cm_coords.c", "cycle_feedhold.c")
                      if name == "canonical_machine.c" or (firmware / name).exists())
+
+
+def _joined(firmware, names, read_options):
+    return "\n".join((firmware / name).read_text(**read_options) for name in names if (firmware / name).exists())
+
+
+def config_source(firmware, **read_options):
+    """config.c and the files split from it (settings loading, the nv list) for fixtures extracting across them."""
+    return _joined(firmware, ("config.c", "config_nvm.c", "nv_list.c"), read_options)
+
+
+def stepper_source(firmware, **read_options):
+    """stepper.c and stepper_config.c (motor configuration) for fixtures extracting across the split."""
+    return _joined(firmware, ("stepper.c", "stepper_config.c"), read_options)
+
+
+def gcode_decoders(source):
+    """Include the word decoders when testing firmware after the G/M split."""
+    return [name for name in ('_decode_g_word', '_decode_m_word', '_decode_parameter')
+            if 'static stat_t ' + name + '(' in source]

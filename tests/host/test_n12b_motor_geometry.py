@@ -6,11 +6,11 @@ angle, travel/revolution and microsteps. A step rate is geometry times velocity;
 """
 from pathlib import Path
 import subprocess,tempfile,unittest
-from source_extract import function
+from source_extract import function, stepper_source
 ROOT=Path(__file__).resolve().parents[2]
 class MotorGeometry(unittest.TestCase):
  def test_setters_and_startup(self):
-  source=(ROOT/'firmware/tinyg/stepper.c').read_text()
+  source=stepper_source(ROOT/'firmware/tinyg')
   code=r'''
 #include <stdint.h>
 #include <stdbool.h>
@@ -34,7 +34,7 @@ struct {motor_t mot[6];} st_cfg;
 static bool inches;
 static unsigned resets,pin_writes;
 void st_refresh_move_time(void) {} // rate-cache side effect is checked by the step-rate fixture
-bool _stepper_configuration_busy(void){return false;}
+bool st_configuration_busy(void){return false;}
 void stepper_reset(void){resets++;}
 stat_t set_flt(nvObj_t *nv){*(float *)nv->target=nv->value_flt;return 0;}
 stat_t set_flu(nvObj_t *nv){*(float *)nv->target=_to_millimeters(nv->value_flt);return 0;}

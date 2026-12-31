@@ -1,7 +1,7 @@
 """N27: microstep configuration must match the onboard driver pins. TinyG configuration wiki 1MI lists 1,2,4,8. This test requires unsupported external-driver values to be refused rather than warned and narrowed; invalid settings must not change scaling, reset the stepper or touch pins."""
 from pathlib import Path
 import subprocess,tempfile,unittest
-from source_extract import function
+from source_extract import function, config_source, stepper_source
 FW=Path(__file__).resolve().parents[2]/'firmware/tinyg'
 class Microsteps(unittest.TestCase):
  def test_real_setter_and_pins(self):
@@ -27,17 +27,17 @@ static struct {struct port *st_port[4];} hw={{ports,ports+1,ports+2,ports+3}};
 static int resets;
 static void stepper_reset(void){resets++;}
 static void st_refresh_move_time(void) {}
-static bool _stepper_configuration_busy(void){return false;}
+static bool st_configuration_busy(void){return false;}
 static int _get_motor(nvObj_t*n){return n->index;}
 static void nv_add_message_P(const char*s){}
 '''
   for header,name in [('hardware.h','FREQUENCY_DDA'),('util.h','EPSILON')]:
    code+=next(line for line in (FW/header).read_text().splitlines() if line.startswith('#define '+name))+'\n'
-  source=(FW/'stepper.c').read_text()
+  source=stepper_source(FW)
   if 'static bool _motor_geometry_valid(' in source:
    code+=function(source,r'static bool _motor_geometry_valid\(')+'\n'
   for file,name in [('config.c','set_u32'),('stepper.c','_set_motor_steps_per_unit'),('stepper.c','_set_hw_microsteps'),('stepper.c','st_set_mi')]:
-   code+=function((FW/file).read_text(),r'(?:static )?(?:void|stat_t) '+name+r'\([^;{}]*\)[^;{}]*(?=\{)')+'\n'
+   code+=function({'config.c':config_source,'stepper.c':stepper_source}[file](FW),r'(?:static )?(?:void|stat_t) '+name+r'\([^;{}]*\)[^;{}]*(?=\{)')+'\n'
   code+=r'''
 int main(void){uint32_t bad[]={0,3,16,32,256,2147483648UL,UINT32_MAX};
  for(int m=0;m<4;m++){

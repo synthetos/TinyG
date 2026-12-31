@@ -95,7 +95,6 @@ bool controller_defer_motion_response(const stat_t status, bool json);
 stat_t controller_dispatch_txt_container (nvObj_t *nv, char *str);
 void controller_reset_source(void);
 void controller_set_primary_source(uint8_t dev);
-void controller_set_secondary_source(uint8_t dev);
 void controller_assert_limit_condition(uint8_t input);
 void controller_request_enquiry(void);
 

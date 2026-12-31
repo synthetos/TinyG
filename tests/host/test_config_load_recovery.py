@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, config_source
 from config_fallback_source import fallback_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ConfigLoadRecovery(unittest.TestCase):
     def test_recovery_and_deferred_report(self):
-        source = (ROOT / 'firmware/tinyg/config.c').read_text()
+        source = config_source(ROOT/'firmware/tinyg')
         code = r'''
 #include <assert.h>
 #include <stdbool.h>

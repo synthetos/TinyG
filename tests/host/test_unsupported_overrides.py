@@ -5,7 +5,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, gcode_decoders
 
 ROOT = Path(__file__).resolve().parents[2]
 FIRMWARE = Path(os.environ.get('TINYG_FIRMWARE', ROOT/'firmware/tinyg'))
@@ -14,7 +14,7 @@ FIRMWARE = Path(os.environ.get('TINYG_FIRMWARE', ROOT/'firmware/tinyg'))
 class UnsupportedOverrides(unittest.TestCase):
     def test_parser_rejects_inert_controls(self):
         source = (FIRMWARE/'gcode_parser.c').read_text()
-        names = ['_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', '_parse_gcode_block']
+        names = ['_get_next_gcode_word', '_point', '_takes_subcode', '_validate_gcode_block', *gcode_decoders(source), '_parse_gcode_block']
         definitions = []
         for name in names:
             sig = r'static (?:stat_t|uint8_t|bool) ' + name + r'\([^;{}]*\)\s*\{'

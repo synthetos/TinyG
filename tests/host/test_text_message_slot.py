@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import unittest
 
-from source_extract import function
+from source_extract import function, config_source
 
 ROOT = Path(__file__).resolve().parents[2]
 FIRMWARE = ROOT / "firmware/tinyg"
@@ -114,7 +114,7 @@ class TextMessageSlot(unittest.TestCase):
         cc = shutil.which("cc")
         if not cc:
             self.skipTest("host C compiler not installed")
-        config = (FIRMWARE / "config.c").read_text()
+        config = config_source(FIRMWARE)
         text = (FIRMWARE / "text_parser.c").read_text()
         controller = (FIRMWARE / "controller.c").read_text()
         code = PRELUDE

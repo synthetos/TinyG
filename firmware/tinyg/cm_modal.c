@@ -56,16 +56,9 @@ uint8_t cm_get_tool(const GCodeState_t *gcode_state) { return gcode_state->tool;
 uint8_t	cm_get_block_delete_switch() { return cm.gmx.block_delete_switch;}
 float cm_get_feed_rate(const GCodeState_t *gcode_state) { return gcode_state->feed_rate;}
 
-uint8_t cm_get_spindle_mode(const GCodeState_t *gcode_state) { return gcode_state->spindle_mode;}
-
 void cm_set_motion_mode(GCodeState_t *gcode_state, const uint8_t motion_mode)
 {
     gcode_state->motion_mode = (cmMotionMode)motion_mode;
-}
-
-void cm_set_tool_number(GCodeState_t *gcode_state, const uint8_t tool)
-{
-    gcode_state->tool = tool;
 }
 
 void cm_set_spindle_mode(GCodeState_t *gcode_state, const uint8_t spindle_mode)

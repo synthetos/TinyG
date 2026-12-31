@@ -15,7 +15,7 @@ import re
 import subprocess
 import tempfile
 import unittest
-from source_extract import function
+from source_extract import function, config_source
 from config_fallback_source import fallback_source, REFUSING_SETTER
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -283,7 +283,7 @@ int main(void) {
 
 class InterruptedMasterMigration(unittest.TestCase):
     def build(self, main, master_build="440.21f"):
-        source = (ROOT / "firmware/tinyg/config.c").read_text().replace("\r\n", "\n")
+        source = config_source(ROOT/'firmware/tinyg').replace("\r\n", "\n")
         code = prelude().replace("440.21f", master_build)
         code += "\n".join(x for x in source.splitlines()
                           if re.match(r"#define (CONFIG_NVM_LAYOUT|MASTER_|NVM_RECORDS|CHECKPOINT_)", x)) + "\n"

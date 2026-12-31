@@ -72,13 +72,6 @@ static void _exec_mist_coolant_control(float *value, bool *flags)
     }
 #endif // __AVR
 
-#ifdef __ARM
-	if (cm.gm.mist_coolant == true) {
-		coolant_enable_pin.set();
-    } else {
-	    coolant_enable_pin.clear();
-    }
-#endif // __ARM
 }
 
 stat_t cm_flood_coolant_control(const uint8_t flood_coolant)
@@ -112,13 +105,4 @@ void cm_exec_flood_coolant_control(float *value, bool *flags)
 	}
 #endif // __AVR
 
-#ifdef __ARM
-	if (cm.gm.flood_coolant == true) {
-		coolant_enable_pin.set();
-	} else {
-		coolant_enable_pin.clear();
-		float vect[] = { 0,0,0,0,0,0 };				    // turn off mist coolant
-		_exec_mist_coolant_control(vect, FLAGS_NONE);   // M9 special function
-	}
-#endif // __ARM
 }
