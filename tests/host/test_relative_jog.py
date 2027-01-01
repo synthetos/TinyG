@@ -1,7 +1,7 @@
-"""Relative jogs (jogdx, jogdy, jogdz; issue #289): at rest within 350 ms, G-code state unchanged.
+"""Relative jogs (jogdx, jogdy, jogdz; issue #289): at rest within 350 ms, G-code state and jerk unchanged.
 
 The real setters, canonical machine, planner, exec and segment prep run on the host (trajectory_replay). A line
-"@ axis distance jerk velocity steps_per_mm" sets up the axis, calls the setter and runs the move to rest. The
+"@ axis distance homing_jerk velocity steps_per_mm" sets up the axis (its normal jerk is a quarter), calls the setter and runs the move to rest. The
 time is the sum of the prepared segments; parsing and the loader are not in it, so the bound is the 335 ms the
 firmware plans with, not 350. This is not a timing measurement on the AVR.
 """
@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 import trajectory_replay as tr
+from source_extract import function
 
 ROOT = Path(__file__).resolve().parents[2]
 NOT_ACCEPTED = 106
@@ -35,7 +36,9 @@ HANDLER = r'''
             int axis; float distance, jerk, velocity, steps;
             if (sscanf(c + 1, "%d %f %f %f %f", &axis, &distance, &jerk, &velocity, &steps) != 5) abort();
             finish();
-            cm_set_axis_jerk(axis, jerk);
+            cm.a[axis].jerk_homing = jerk;
+            cm_set_axis_jerk(axis, jerk / 4);
+            float recip_jerk = cm.a[axis].recip_jerk;
             cm.a[axis].velocity_max = velocity;
             for (int m = 0; m < MOTORS; m++) {
                 if (st_cfg.mot[m].motor_map == axis) {
@@ -56,7 +59,8 @@ HANDLER = r'''
                 before.distance_mode == after.distance_mode && before.units_mode == after.units_mode &&
                 before.feed_rate_mode == after.feed_rate_mode && before.feed_rate == after.feed_rate &&
                 before.coord_system == after.coord_system && before.select_plane == after.select_plane &&
-                before.absolute_override == after.absolute_override;
+                before.absolute_override == after.absolute_override &&
+                cm.a[axis].jerk_max == jerk / 4 && cm.a[axis].recip_jerk == recip_jerk;
             printf("JOG %u %.9g %.9g %d %d %d %u\n", status, (double)nv.value_flt,
                    (double)(cm.gmx.position[axis] - from), modes, mp_startup_is_pending(),
                    PLANNER_BUFFER_POOL_SIZE - mb.buffers_available, cm.machine_state);
@@ -157,6 +161,31 @@ class RelativeJog(unittest.TestCase):
         self.assertEqual(ok[0]["status"], 0)
         over = self.jogs("G21 G90", "#s1", "@ 0 0.7 500 1500 80", "@ 0 0.4 500 1500 80")[1]
         self.assertEqual((over["status"], over["moved"], over["blocks"], over["modes"]), (SOFT_LIMIT, 0, 0, True))
+
+    def test_limit_switch_does_not_brake_above_the_homing_jerk(self):
+        source = (ROOT / "firmware/tinyg/plan_exec.c").read_text()
+        code = r'''
+#include <math.h>
+#include <stdio.h>
+#include <stdint.h>
+#define AXES 6
+#define EPSILON 0.00001f
+#define JERK_MULTIPLIER 1000000.0f
+#define max(a, b) ((a) > (b) ? (a) : (b))
+typedef struct { float unit[AXES], jerk; } mpBuf_t;
+struct { struct { float jerk_max, jerk_homing; } a[AXES]; } cm;
+''' + function(source, r"static float _fast_stop_ratio\([^;{}]*\)(?=\s*\{)") + r'''
+int main(void) {
+    cm.a[0].jerk_max = 20; cm.a[0].jerk_homing = 100;
+    mpBuf_t g0 = { { 1 }, 20e6f }, jog = { { -1 }, 100e6f };
+    printf("%g %g", _fast_stop_ratio(&g0), _fast_stop_ratio(&jog));
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            c, exe = Path(tmp) / "ratio.c", Path(tmp) / "ratio"
+            c.write_text(code)
+            subprocess.run(["cc", "-std=gnu99", str(c), "-lm", "-o", str(exe)], check=True)
+            self.assertEqual(subprocess.check_output([str(exe)], text=True), "5 1")
 
 
 if __name__ == "__main__":

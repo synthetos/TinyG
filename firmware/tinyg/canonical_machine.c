@@ -338,7 +338,9 @@ stat_t cm_straight_traverse(const float target[], const bool flags[])
  * cm_relative_traverse() - one axis at traverse speed, relative, in machine coordinates (issue #289)
  *
  *	Starts from the model position, so G90/G91, work offsets and G92 do not apply. The modes it plans with
- *	are put back, so the G-code state is as it was. The move is queued as two halves: a second block starts
+ *	are put back, so the G-code state is as it was. It accelerates at the homing jerk (xjh). A block keeps the
+ *	jerk it was planned with, so the axis gets its own jerk back here, not at the end of the move: no hold,
+ *	flush, alarm or failed move can leave the homing jerk set. The move is queued as two halves: a second block starts
  *	the first at once instead of after PLANNER_STARTUP_MS. They must join without a stop, also in G61.1.
  *	The endpoint is tested before the first half is queued. The caller checks that nothing is queued.
  */
@@ -356,13 +358,16 @@ stat_t cm_relative_traverse(const uint8_t axis, const float distance)
 	}
 	uint8_t saved_motion_mode = cm.gm.motion_mode;
 	uint8_t saved_path_control = cm.gm.path_control;
+	float saved_jerk = cm_get_axis_jerk(axis);
 	cm.gm.path_control = PATH_CONTINUOUS;
+	cm_set_axis_jerk(axis, cm.a[axis].jerk_homing);
 	target[axis] -= distance / 2;
 	status = _straight_traverse(target, flags, true);
 	if (status == STAT_OK) {
 		target[axis] = endpoint;
 		status = _straight_traverse(target, flags, true);
 	}
+	cm_set_axis_jerk(axis, saved_jerk);
 	cm.gm.motion_mode = saved_motion_mode;
 	cm.gm.path_control = saved_path_control;
 	return (status);

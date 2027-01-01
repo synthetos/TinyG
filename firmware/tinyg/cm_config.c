@@ -636,7 +636,7 @@ stat_t cm_run_joga(nvObj_t *nv)
  *	A jog that is too long for the time is cut off, not refused, so the machine never keeps moving long
  *	after the operator stopped asking. The reply holds the accepted distance.
  *
- *	With jerk J, a ramp between rest and V takes 2*sqrt(V/J), and its mean speed is V/2. A move of time T
+ *	With homing jerk J (xjh), a ramp between rest and V takes 2*sqrt(V/J), and its mean speed is V/2. A move of time T
  *	with no cruise reaches V = J*T^2/16; the axis speed or its motor's step rate can be lower. Either way
  *	the distance is V * (T - 2*sqrt(V/J)).
  */
@@ -644,7 +644,7 @@ stat_t cm_run_joga(nvObj_t *nv)
 
 static float __attribute__((noinline)) _relative_jog_limit(const uint8_t axis)	// its stack is free again before the move is planned
 {
-	float jerk = cm.a[axis].jerk_max * JERK_MULTIPLIER;
+	float jerk = cm.a[axis].jerk_homing * JERK_MULTIPLIER;	// as cm_relative_traverse()
 	float velocity = min(cm.a[axis].velocity_max, jerk * square(RELATIVE_JOG_MINUTES) / 16);
 	float one_mm[AXES] = { 0 };
 	one_mm[axis] = 1;
