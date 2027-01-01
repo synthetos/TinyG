@@ -634,7 +634,7 @@ stat_t cm_run_joga(nvObj_t *nv)
  * cm_run_jogdx/y/z()    - {"jogdx":0.1}: 0.1 mm from here, in mm whatever the G-code units (issue #289)
  *
  *	A jog that is too long for the time is cut off, not refused, so the machine never keeps moving long
- *	after the operator stopped asking. The reply holds the accepted distance.
+ *	after the operator stopped asking. The reply holds the accepted distance, and "msg":"jog clipped".
  *
  *	With homing jerk J (xjh), a ramp between rest and V takes 2*sqrt(V/J), and its mean speed is V/2. A move of time T
  *	with no cruise reaches V = J*T^2/16; the axis speed or its motor's step rate can be lower. Either way
@@ -663,9 +663,14 @@ static stat_t _run_relative_jog(nvObj_t *nv, const uint8_t axis)
 		return (STAT_COMMAND_NOT_ACCEPTED);
 	}
 	float limit = _relative_jog_limit(axis);
-	nv->value_flt = max(-limit, min(limit, nv->value_flt));
+	float accepted = max(-limit, min(limit, nv->value_flt));
+	ritorno(cm_relative_traverse(axis, accepted));
+	if (accepted != nv->value_flt) {
+		nv->value_flt = accepted;
+		nv_add_message_P(PSTR("jog clipped"));
+	}
 	nv->valuetype = TYPE_FLOAT;
-	return (cm_relative_traverse(axis, nv->value_flt));
+	return (STAT_OK);
 }
 
 stat_t cm_run_jogdx(nvObj_t *nv) { return (_run_relative_jog(nv, AXIS_X)); }

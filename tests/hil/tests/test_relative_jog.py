@@ -1,7 +1,8 @@
 """Relative jogs jogdx, jogdy, jogdz (issue #289): jog, stop and recover on a real board.
 
 One jog moves one axis at traverse speed, in mm and machine coordinates, and is at rest within 350 ms: a longer
-request is cut off and the reply holds the accepted distance. G-code modes stay as they were. The profile below
+request is cut off and the reply holds the accepted distance and a message. It accelerates at the homing jerk; the
+normal jerk and the G-code modes stay as they were. The profile below
 makes the longest jog 0.27 mm. X stays within 2 mm of where it starts.
 """
 import time
@@ -10,18 +11,19 @@ import pytest
 
 pytestmark = [pytest.mark.motion, pytest.mark.persists, pytest.mark.dialect("d449"), pytest.mark.timeout(60)]
 
-LONGEST = 0.272         # mm at xjm 50
+LONGEST = 0.272         # mm at xjh 50
 
 
 @pytest.fixture
 def x(tg, keep):
-    keep("xvm", "xjm", "sl")
-    for token, value in dict(xvm=1200, xjm=50, sl=0).items():
+    keep("xvm", "xjm", "xjh", "sl")
+    for token, value in dict(xvm=1200, xjm=20, xjh=50, sl=0).items():
         tg.set(token, value, allow="slow, soft X for relative jogs")
     tg.send_gcode("G21 G90 G64 G28.3 X0", check=True, allow="X zero where it stands")
     yield tg
     tg.send_raw(b"~")
     tg.wait_idle()
+    assert tg.get("xjm") == 20, "the jog left another jerk behind"
     tg.send_gcode("G21 G90 G64 G0 X0", allow="back")
     tg.wait_idle()
 
@@ -29,6 +31,13 @@ def x(tg, keep):
 def jog(tg, distance, axis="x"):
     reply = tg.send_json({f"jogd{axis}": distance}, allow="relative jog")
     return reply.status, reply.body.get(f"jogd{axis}")
+
+
+def test_message_only_when_cut_off(x):
+    body = x.send_json({"jogdx": 50}, allow="relative jog").body
+    assert body["msg"] == "jog clipped" and body["jogdx"] == pytest.approx(LONGEST, abs=0.002)
+    x.wait_idle()
+    assert "msg" not in x.send_json({"jogdx": 0.1}, allow="relative jog").body
 
 
 def rest(tg):
