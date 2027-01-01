@@ -24,6 +24,7 @@ struct {char out_buf[512];} cs;
 #define TEXT_RESPONSE 1
 #define TEXT_INLINE_PAIRS 2
 #define NUL 0
+#define NV_TYPE_MESSAGE 1
 typedef int stat_t;
 enum {TYPE_SKIP=-2,TYPE_EMPTY=-1,TYPE_NULL,TYPE_BOOLEAN,TYPE_INTEGER,TYPE_STRING,
 TYPE_FLOAT,TYPE_SIGNED,TYPE_DATA,TYPE_TXTCON,TYPE_ARRAY,TYPE_PARENT};
@@ -31,6 +32,7 @@ typedef struct nv {int valuetype;char token[6];int precision;float value_flt;uin
 nvObj_t list[9];
 #define NV_BODY list
 nvObj_t *nv_next(nvObj_t *n){return n->nx;}
+int nv_get_type(nvObj_t *n){return !strcmp(n->token,"msg");}
 bool prep_float(nvObj_t *n){(void)n;return true;}
 void nv_print(nvObj_t *n){(void)n;puts("formatted value");}
 '''
