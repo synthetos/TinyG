@@ -124,6 +124,22 @@ def test_alarm_stops_the_jog_and_clear_allows_the_next(x):
     assert rest(x) == pytest.approx(start + 0.1, abs=0.002)
 
 
+def test_gcode_job_runs_as_usual_after_a_stopped_jog(x):
+    assert jog(x, 0.27)[0] == 0
+    time.sleep(0.08)
+    x.send_raw(b"!")
+    time.sleep(0.6)
+    x.send_raw(b"%")
+    time.sleep(0.3)
+    rest(x)
+    assert x.get("xjm") == 20
+    x.send_gcode("G21 G90 G1 X1 F120", check=True, allow="within 1 mm")
+    assert jog(x, 0.1)[0] == x.dialect.status("COMMAND_NOT_ACCEPTED")     # not while it moves
+    x.send_gcode("G1 X0.5", check=True, allow="and back")
+    x.send_gcode("G91 G1 X0.25", check=True, allow="relative")
+    assert rest(x) == pytest.approx(0.75, abs=0.002)
+
+
 def test_stack_left_after_jogs(x, record):
     before = x.get("fstk")
     for _ in range(5):
