@@ -171,7 +171,8 @@ int main(void) {
         self.assertEqual(new[end+41:end+46], [("rt", "rtmfc"), ("rt", "rtov"), ("rt", "rtmcp"), ("", "mcp"), ("", "mfe")])
         self.assertEqual(new[end+46:end+48], [("", "mfoe"), ("", "m48e")])
         self.assertEqual(new[end+48:end+51], [("", "ssoe"), ("", "sse"), ("", "scp")])
-        self.assertEqual(new[end+51:], groups)
+        self.assertEqual(new[end+51:end+54], [("jog", "jogdx"), ("jog", "jogdy"), ("jog", "jogdz")])                # relative jog (#289), not persisted
+        self.assertEqual(new[end+54:], groups)
 
 
 

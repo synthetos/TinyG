@@ -677,6 +677,9 @@ const cfgItem_t cfgArray[] PROGMEM = {
     { "","ssoe",_i0,0,spindle_print_ssoe,spindle_get_ssoe,spindle_set_ssoe,(uint32_t *)&cs.null,0 },
     { "","sse",_i0,0,spindle_print_sse,spindle_get_sse,set_nul,(uint32_t *)&cs.null,0 },
     { "","scp",_i0,0,spindle_print_scp,spindle_get_scp,set_nul,(uint32_t *)&cs.null,0 },
+    { "jog","jogdx",_f0,3,tx_print_flt,get_nul,cm_run_jogdx,(uint32_t *)&cs.null,0 },
+    { "jog","jogdy",_f0,3,tx_print_flt,get_nul,cm_run_jogdy,(uint32_t *)&cs.null,0 },
+    { "jog","jogdz",_f0,3,tx_print_flt,get_nul,cm_run_jogdz,(uint32_t *)&cs.null,0 },
 	// Group lookups - must follow the single-valued entries for proper sub-string matching
 	// *** Must agree with NV_COUNT_GROUPS below ***
 	// *** START COUNTING FROM HERE ***

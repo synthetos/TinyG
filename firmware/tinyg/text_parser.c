@@ -260,6 +260,7 @@ void text_print_list(stat_t status, uint8_t flags)
         if (nv->valuetype != TYPE_PARENT) {
             prep_float(nv);
             nv_print(nv);
+            if (nv_get_type(nv) == NV_TYPE_MESSAGE) { nv->token[0] = NUL; } // text_response() would print it again
         }
 		if ((nv = nv_next(nv)) == NULL) { return; }
         if (nv->valuetype == TYPE_EMPTY) { break; }

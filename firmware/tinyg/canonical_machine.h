@@ -709,6 +709,7 @@ stat_t cm_resume_origin_offsets(void);                                      // G
 
 // Free Space Motion (4.3.4)
 stat_t cm_straight_traverse(const float target[], const bool flags[]);      // G0
+stat_t cm_relative_traverse(const uint8_t axis, const float distance);	// jogdx, jogdy, jogdz
 stat_t cm_cancel_motion_mode(void);                                         // G80
 stat_t cm_set_g28_position(void);								            // G28.1
 stat_t cm_goto_g28_position(const float target[], const bool flags[]);      // G28
@@ -831,6 +832,9 @@ stat_t cm_run_jogx(nvObj_t *nv);		// start jogging cycle for x
 stat_t cm_run_jogy(nvObj_t *nv);		// start jogging cycle for y
 stat_t cm_run_jogz(nvObj_t *nv);		// start jogging cycle for z
 stat_t cm_run_joga(nvObj_t *nv);		// start jogging cycle for a
+stat_t cm_run_jogdx(nvObj_t *nv);		// one relative move of x
+stat_t cm_run_jogdy(nvObj_t *nv);		// one relative move of y
+stat_t cm_run_jogdz(nvObj_t *nv);		// one relative move of z
 
 stat_t cm_get_am(nvObj_t *nv);			// get axis mode
 stat_t cm_set_am(nvObj_t *nv);			// set axis mode

@@ -413,13 +413,15 @@ stat_t mp_exec_move()
  *	The smallest jerk_homing / jerk_max over the axes in motion, never below 1 (never softer than a
  *	normal hold). A jerk-limited stop from v takes v * sqrt(v / J), so the full-stop tail scales by
  *	sqrt(1/ratio); over a given length L the velocity shed, (L^2 J)^(1/3), scales by cbrt(ratio).
+ *	A relative jog's block is planned at the homing jerk already: compare with the block's jerk if higher.
  */
 static float _fast_stop_ratio(const mpBuf_t *bf)
 {
 	float ratio = 0;
 	for (uint8_t axis=0; axis<AXES; axis++) {
 		if (fabs(bf->unit[axis]) > EPSILON && cm.a[axis].jerk_max > EPSILON) {
-			float r = cm.a[axis].jerk_homing / cm.a[axis].jerk_max;
+			float planned = bf->jerk * fabs(bf->unit[axis]) / JERK_MULTIPLIER;
+			float r = cm.a[axis].jerk_homing / max(cm.a[axis].jerk_max, planned);
 			if (ratio == 0 || r < ratio) { ratio = r; }
 		}
 	}
