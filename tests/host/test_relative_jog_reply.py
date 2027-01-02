@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIRMWARE = ROOT / "firmware/tinyg"
 DEF = r"[^;{}]*\)(?=\s*(?://[^\n]*\s*)?\{)"
 MESSAGE = "jog clipped"
+SOURCES = ("config", "nv_list", "json_parser", "json_serialize", "text_parser", "util")
 
 PRELUDE = r'''
 #include <stdio.h>
@@ -76,6 +77,7 @@ index_t nv_index_max(void) { return sizeof(cfgArray) / sizeof(*cfgArray); }
 bool nv_index_is_single(index_t i) { return i < nv_index_max() - 1; }
 bool nv_index_lt_groups(index_t i) { return nv_index_is_single(i); }
 bool cfg_get_is_action(fptrCmd get) { (void)get; return false; }
+bool config_is_loaded(void) { return true; }
 '''
 
 MAIN = r'''
@@ -99,7 +101,6 @@ class RelativeJogReply(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
         tmp = Path(cls._tmp.name)
-        config = (FIRMWARE / "config.c").read_text()
         app = (FIRMWARE / "config_app.c").read_text()
         rows = [re.search(r'\{\s*"[^"]*",\s*"%s",[^}]*\}' % t, app).group() for t in ("jogdx", "msg", "tid", "txt", "jog")]
         machine = (FIRMWARE / "cm_config.c").read_text()
@@ -111,7 +112,7 @@ class RelativeJogReply(unittest.TestCase):
         code += function((FIRMWARE / "controller.c").read_text(), r"stat_t controller_dispatch_txt_container ?\(" + DEF)
         (tmp / "reply.c").write_text(code + MAIN)
         (tmp / "ports.h").write_text("typedef struct { int unused; } USART_t, PORT_t;\n")      # xio.h names them
-        for name in ("config", "json_parser", "text_parser", "util"):
+        for name in SOURCES:
             (tmp / (name + ".c")).write_text((FIRMWARE / (name + ".c")).read_text())
         pgmspace = (ROOT / "tests/host/planner_startup/avr/pgmspace.h").read_text()
         (tmp / "avr").mkdir()                          # table words are host pointers here
@@ -124,7 +125,7 @@ class RelativeJogReply(unittest.TestCase):
              "-Wl,-dead_strip" if platform.system() == "Darwin" else "-Wl,--gc-sections",
              "-I" + str(tmp), "-I" + str(ROOT / "tests/host/planner_startup"),
              "-I" + str(FIRMWARE),
-             *(str(tmp / (n + ".c")) for n in ("reply", "config", "json_parser", "text_parser", "util")),
+             *(str(tmp / (n + ".c")) for n in ("reply", *SOURCES)),
              "-lm", "-o", str(cls.exe)], capture_output=True, text=True)
         if built.returncode:
             raise RuntimeError(built.stderr[-4000:])
